@@ -38,7 +38,8 @@ def IsOrthonormal (s : ι → X → 𝕜) : Prop :=
 def gramMatrix (b : ι → X → 𝕜) : Matrix ι ι 𝕜 :=
   Matrix.of fun i j ↦ ∫ x, b i x * conj (b j x) ∂μ
 
-/-- The finite family `b` satisfies the inequalities (2.2) of a Riesz sequence with constant `C`:
+/-- The finite family `b` satisfies the inequalities (2.2) of a Riesz sequence with constant
+`C > 0`:
 `C⁻¹ ∑ |a_j|² ≤ ∫ |∑ a_j b_j|² dμ ≤ C ∑ |a_j|²`. -/
 def IsRiesz [Fintype ι] (b : ι → X → 𝕜) (C : ℝ) : Prop :=
   ∀ a : ι → 𝕜, C⁻¹ * ∑ j, ‖a j‖ ^ 2 ≤ ∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ ∧
@@ -77,6 +78,11 @@ open Classical in
 /-- The entry `A(s, t)` of the matrix of a bounded operator of `ℓ²(X)`. -/
 def entry (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) : 𝕜 :=
   (A (lp.single 2 t (1 : 𝕜)) : X → 𝕜) s
+
+/-- The matrix `k` defines operators of `ℓᵖ(X)` of norm at most `K`, for all `1 ≤ p ≤ ∞`. -/
+def IsLpBounded (k : X → X → 𝕜) (K : ℝ) : Prop :=
+  ∀ (p : ENNReal) [Fact (1 ≤ p)] (f : lp (fun _ : X ↦ 𝕜) p), ∃ g : lp (fun _ : X ↦ 𝕜) p,
+    (∀ s, HasSum (fun t ↦ k s t * f t) (g s)) ∧ ‖g‖ ≤ K * ‖f‖
 
 variable [PseudoMetricSpace X]
 

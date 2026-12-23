@@ -1,5 +1,5 @@
 # M02 `Core/Unitary`, `Core/Basic`
-**`fourierMatrix`** (paper, p. 890). `(UU^H)_{jk} = n^{-1}∑_l ζ^{l(j-k)} = δ_jk`, geometric sum (`IsPrimitiveRoot.geom_sum_eq_zero`, `Complex.isPrimitiveRoot_exp`). `|ζ| = 1`. For `n = 0` the matrices are empty.
+**`fourierMatrix`** (paper, p. 890). `(UU^H)_{jk} = n^{-1}∑_l ζ^{l(j-k)} = δ_jk`, geometric sum of `ω = ζ^{j-k}`, `ω^n = 1`, `ω ≠ 1` if `j ≠ k` (`Complex.isPrimitiveRoot_exp`, `IsPrimitiveRoot.pow_inj`; `geom_sum_mul` or `geom_sum_eq_zero_iff_pow_eq_one` in `TauCeti/Algebra/Ring/GeomSum.lean`; `ω` is not always a primitive root). `|ζ| = 1`. For `n = 0` the matrices are empty.
 **`hartleyMatrix`.** With `θ = 2π/n`: `∑_l (cos jlθ + sin jlθ)(cos klθ + sin klθ) = ∑_l (cos((j-k)lθ) + sin((j+k)lθ)) = nδ_jk + 0`: the sums are the real and the imaginary part of `∑_l ζ^{(j-k)l}` and `∑_l ζ^{(j+k)l}`; the last one is `0` or `n`, always real. `|cos + sin| ≤ 2`.
 SIMPLIFICATION/NOTEBOOK: with this matrix in the place of `(ζ^{ij})` the functions of Theorem 2.4 are real valued, that is, the orthonormal functions are in the real space `E_L`; the complex statement of the paper follows.
 

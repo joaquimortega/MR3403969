@@ -34,7 +34,7 @@ theorem fourierMatrix_mul_conjTranspose (n : ℕ) : fourierMatrix n * (fourierMa
 theorem norm_fourierMatrix (n : ℕ) (j k : Fin n) : ‖fourierMatrix n j k‖ = 1 / √n := by
   sorry
 
-theorem hartleyMatrix_mul_transpose (n : ℕ) : hartleyMatrix n * (hartleyMatrix n)ᴴ = 1 := by
+theorem hartleyMatrix_mul_conjTranspose (n : ℕ) : hartleyMatrix n * (hartleyMatrix n)ᴴ = 1 := by
   sorry
 
 theorem norm_hartleyMatrix_le (n : ℕ) (j k : Fin n) : ‖hartleyMatrix n j k‖ ≤ 2 / √n := by

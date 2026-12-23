@@ -44,17 +44,14 @@ theorem sum_norm_entry_sq_le (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s :
 variable [PseudoMetricSpace X]
 
 /-- A matrix with decay defines a bounded operator of `ℓ²`. -/
-theorem HasDecay.exists_clm {N α B C : ℝ} (hα : N ≤ α) (hC : 0 ≤ C) (hX : DecaySummable X N B)
-    {k : X → X → 𝕜} (hk : HasDecay k α C) :
+theorem HasDecay.exists_clm {N α B C : ℝ} (hα : N ≤ α) (hB : 0 ≤ B) (hC : 0 ≤ C)
+    (hX : DecaySummable X N B) {k : X → X → 𝕜} (hk : HasDecay k α C) :
     ∃ A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜), ‖A‖ ≤ B * C ∧ ∀ s t, entry A s t = k s t := by
   sorry
 
 /-- A matrix with decay is bounded in `ℓᵖ`, `1 ≤ p ≤ ∞`. -/
-theorem HasDecay.exists_lp {N α B C : ℝ} (hα : N ≤ α) (hX : DecaySummable X N B)
-    {k : X → X → 𝕜} (hk : HasDecay k α C) {p : ENNReal} [Fact (1 ≤ p)]
-    (f : lp (fun _ : X ↦ 𝕜) p) :
-    ∃ g : lp (fun _ : X ↦ 𝕜) p, (∀ s, HasSum (fun t ↦ k s t * f t) (g s)) ∧
-      ‖g‖ ≤ B * C * ‖f‖ := by
+theorem HasDecay.isLpBounded {N α B C : ℝ} (hα : N ≤ α) (hX : DecaySummable X N B)
+    {k : X → X → 𝕜} (hk : HasDecay k α C) : IsLpBounded k (B * C) := by
   sorry
 
 /-- The product of two matrices with decay. -/
