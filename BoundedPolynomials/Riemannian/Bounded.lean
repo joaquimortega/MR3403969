@@ -11,6 +11,13 @@ public import BoundedPolynomials.Riemannian.Riesz
 /-!
 # Theorem 2.4 for a localized spectral system
 
+The spaces `E_L` of a localized spectral system have uniformly bounded orthonormal systems with at
+least `(1 - η) dim E_L` elements. For `L` large the normalized kernels of Lemma 2.11 are a Riesz
+sequence with a localized Gram matrix, and `exists_bounded_orthonormal` turns it into an
+orthonormal system; for bounded `L` the eigenfunctions themselves are used. Reference: J. Marzo,
+J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the sphere*, Bull. London Math.
+Soc. 47 (2015), 883–891, Theorem 2.4.
+
 ## Implementation notes
 
 * NOTEBOOK (precision, not a mistake): Jaffard's theorem needs a decay exponent strictly larger than
@@ -32,12 +39,10 @@ omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
 private theorem rieszKernel_mem_E (β : ℝ → ℝ) (L : ℝ) (w : M) :
     (fun x ↦ rieszKernel S β L x w) ∈ S.E L := by
   have e : (fun x ↦ rieszKernel S β L x w) =
-      (√(∫ y, S.kernel β L y w ^ 2 ∂μ))⁻¹ • S.kernel β L w := by
-    funext x
-    rw [Pi.smul_apply, smul_eq_mul, S.kernel_comm β L w, inv_mul_eq_div]
-    rfl
+      (√(∫ y, S.kernel β L y w ^ 2 ∂μ))⁻¹ • fun x ↦ S.kernel β L x w :=
+    funext fun x ↦ (inv_mul_eq_div _ _).symm
   rw [e]
-  exact Submodule.smul_mem _ _ (S.kernel_mem_E β L w)
+  exact Submodule.smul_mem _ _ (kernel_left_mem_E β L w)
 
 /-- For bounded `L` the functions `φ_i` are uniformly bounded. -/
 theorem exists_bounded_of_le (S : SpectralSystem M μ) (L₀ : ℝ) :
@@ -99,8 +104,7 @@ theorem exists_bounded_orthonormal_E [Nonempty M] (h : S.IsLocalized m)
     refine Real.sqrt_le_sqrt ?_
     rw [div_mul_eq_mul_div, le_div_iff₀ hck, mul_comm]
     exact (hk L hL1).1.trans hnk
-  have hD : ∀ (x y : M) (k : ℕ), 0 < (1 + L * dist x y) ^ k := fun x y k ↦
-    pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hL0.le dist_nonneg)) k
+  have hD : ∀ (x y : M) (k : ℕ), 0 < (1 + L * dist x y) ^ k := fun x y k ↦ by positivity
   obtain ⟨t, ht, hto, htb⟩ := hK M μ L hL0.le n z b (hartleyMatrix n)
     (hartleyMatrix_mul_conjTranspose n) (norm_hartleyMatrix_le n)
     (fun i j ↦ integrable_of_continuous_compact ((hbc i).mul (hbc j)))

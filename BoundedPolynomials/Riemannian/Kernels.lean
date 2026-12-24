@@ -14,14 +14,21 @@ public import BeurlingLandau.PlancherelPolya
 
 For a cut-off `β` with `β = 1` on `[0, 1 - ε]` the kernels are
 `B_L^ε(z, w) = ∑ β(λ_i / L) φ_i(z) φ_i(w)`, `BL.SpectralSystem.kernel` in Lean; `rieszKernel` is the
-normalized kernel `b_L^ε`.
+normalized kernel `b_L^ε`. Reference: J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal
+polynomials on the sphere*, Bull. London Math. Soc. 47 (2015), 883–891.
+
+The file proves `‖B_L^ε(·, w)‖₂² ≃ L^m`, the reproducing property on `E_{(1-ε)L}`, the estimate
+(2.3) for `b_L^ε` and the decay (2.6) of their Gram matrix. It also has the lemmas on sums of
+normalized kernels that give the two Riesz inequalities.
 
 ## Implementation notes
 
 * The lower bound of `‖B_L^ε(·, w)‖₂²` is proved for all `ε ≤ 1` at once: `β² ≥ 1/2` on some
   `[0, δ]` with `δ > 0`, and the local estimates of `K_{δL}` are used.
-* `exists_integral_decay_mul_decay_le` does not split the integral: the integrand is at most the sum
-  of the two bounds everywhere. NOTEBOOK: in (2.5) the printed factor `L^m` on the right is
+* (2.6) is proved from the identity `∫ B(z, w) B(z, w') dμ(z) = B_{β²}(w, w')` and the decay of the
+  kernel of `β²`. `exists_integral_decay_mul_decay_le` is the integral estimate of the paper, the
+  other route to (2.6); no later proof uses it. In it the integral is not split: the integrand is at
+  most the sum of the two bounds everywhere. In (2.5) the printed factor `L^m` on the right is
   spurious.
 -/
 
@@ -31,8 +38,114 @@ open MeasureTheory Module BL
 
 namespace UBP
 
+/-! ### Sums of normalized kernels -/
+
+section Normalized
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {B : X → X → ℝ} {n : ℕ} {z : Fin n → X}
+
+/-- A combination of the normalized kernels `B(·, z_j) / ‖B(·, z_j)‖₂` is in every space that
+contains the functions `B(·, z_j)`. -/
+theorem sum_mul_normalizedKernel_mem {V : Submodule ℝ (X → ℝ)}
+    (hB : ∀ j, (fun x ↦ B x (z j)) ∈ V) (a : Fin n → ℝ) :
+    (fun x ↦ ∑ j, a j * normalizedKernel μ B x (z j)) ∈ V := by
+  have e : (fun x ↦ ∑ j, a j * normalizedKernel μ B x (z j)) =
+      ∑ j, (a j / √(∫ y, B y (z j) ^ 2 ∂μ)) • fun x ↦ B x (z j) := by
+    funext x
+    rw [Finset.sum_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Pi.smul_apply, smul_eq_mul, normalizedKernel]
+    ring
+  rw [e]
+  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (hB j)
+
+/-- `⟨f, ∑ a_j b(·, z_j)⟩ = ∑ a_j ⟨f, B(·, z_j)⟩ / ‖B(·, z_j)‖₂` for the normalized kernels
+`b` of `B`. -/
+theorem integral_mul_sum_normalizedKernel {f : X → ℝ}
+    (hf : ∀ j, Integrable (fun x ↦ f x * B x (z j)) μ) (a : Fin n → ℝ) :
+    ∫ x, f x * ∑ j, a j * normalizedKernel μ B x (z j) ∂μ =
+      ∑ j, a j / √(∫ y, B y (z j) ^ 2 ∂μ) * ∫ x, f x * B x (z j) ∂μ := by
+  have e : (fun x ↦ f x * ∑ j, a j * normalizedKernel μ B x (z j)) =
+      fun x ↦ ∑ j, a j / √(∫ y, B y (z j) ^ 2 ∂μ) * (f x * B x (z j)) := by
+    funext x
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [normalizedKernel]
+    ring
+  rw [e, integral_finsetSum _ fun j _ ↦ (hf j).const_mul _]
+  simp only [integral_const_mul]
+
+end Normalized
+
+/-! ### The two Riesz inequalities -/
+
+/-- `a² ≤ b a` implies `a ≤ b` if `0 ≤ b`. -/
+theorem le_of_sq_le_mul_self {a b : ℝ} (hb : 0 ≤ b) (h : a ^ 2 ≤ b * a) : a ≤ b := by
+  rcases le_or_gt a 0 with ha | ha
+  · exact ha.trans hb
+  · exact le_of_mul_le_mul_right (sq a ▸ h) ha
+
+/-- The duality argument for the upper inequality: if `I = ∑ a_j g_j` and `∑ g_j² ≤ C I`, then
+`I ≤ C ∑ a_j²`. -/
+theorem le_mul_sum_sq_of_eq_sum_mul {ι : Type*} [Fintype ι] {a g : ι → ℝ} {I C : ℝ} (hC : 0 ≤ C)
+    (hI : I = ∑ j, a j * g j) (hg : ∑ j, g j ^ 2 ≤ C * I) : I ≤ C * ∑ j, a j ^ 2 := by
+  have ha : 0 ≤ ∑ j, a j ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+  refine le_of_sq_le_mul_self (mul_nonneg hC ha) ?_
+  have hCS := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a g
+  rw [← hI] at hCS
+  exact (hCS.trans (mul_le_mul_of_nonneg_left hg ha)).trans_eq (by ring)
+
+/-- `∑ (g_j / √ν_j)² ≤ (∑ g_j²) / c` if `ν_j ≥ c > 0`. -/
+theorem sum_div_sqrt_sq_le {ι : Type*} [Fintype ι] {g ν : ι → ℝ} {c : ℝ} (hc : 0 < c)
+    (h : ∀ j, c ≤ ν j) : ∑ j, (g j / √(ν j)) ^ 2 ≤ (∑ j, g j ^ 2) / c := by
+  rw [Finset.sum_div]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  rw [div_pow, Real.sq_sqrt (hc.le.trans (h j))]
+  exact div_le_div_of_nonneg_left (sq_nonneg _) hc (h j)
+
+/-- The lower Riesz inequality from interpolation: `B` reproduces the values at the points `z_j` of
+an interpolant `f` of the values `a_j ‖B(·, z_j)‖₂`, and `‖f‖₂² ≤ c ∑ f(z_j)²`. Then the
+normalized kernels satisfy `∑ a_j² ≤ c N ‖∑ a_j b(·, z_j)‖₂²`, where `‖B(·, z_j)‖₂² ≤ N`. -/
+theorem sum_sq_le_of_interpolant {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [IsFiniteMeasure μ] {B : X → X → ℝ}
+    {n : ℕ} {z : Fin n → X} (hB : ∀ j, Continuous fun x ↦ B x (z j)) {f : X → ℝ}
+    (hf : Continuous f) (hrep : ∀ j, ∫ x, f x * B x (z j) ∂μ = f (z j)) {a : Fin n → ℝ}
+    {N c : ℝ} (hpos : ∀ j, 0 < ∫ x, B x (z j) ^ 2 ∂μ) (hN0 : 0 ≤ N)
+    (hN : ∀ j, ∫ x, B x (z j) ^ 2 ∂μ ≤ N) (hfz : ∀ j, f (z j) = a j * √(∫ x, B x (z j) ^ 2 ∂μ))
+    (hc : 0 ≤ c) (hfi : ∫ x, f x ^ 2 ∂μ ≤ c * ∑ j, f (z j) ^ 2) :
+    ∑ j, a j ^ 2 ≤ c * N * ∫ x, (∑ j, a j * normalizedKernel μ B x (z j)) ^ 2 ∂μ := by
+  set F := fun x ↦ ∑ j, a j * normalizedKernel μ B x (z j)
+  have hF : Continuous F :=
+    continuous_finsetSum _ fun j _ ↦ continuous_const.mul ((hB j).div_const _)
+  have hfF : ∫ x, f x * F x ∂μ = ∑ j, a j ^ 2 := by
+    rw [integral_mul_sum_normalizedKernel
+      (fun j ↦ integrable_of_continuous_compact (hf.mul (hB j))) a]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hrep, hfz]
+    have := (Real.sqrt_pos.2 (hpos j)).ne'
+    field_simp
+  have hfD : ∫ x, f x ^ 2 ∂μ ≤ c * N * ∑ j, a j ^ 2 := by
+    rw [mul_assoc, Finset.mul_sum _ _ N]
+    refine hfi.trans (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ ↦ ?_) hc)
+    rw [hfz, mul_pow, Real.sq_sqrt (hpos j).le, mul_comm N]
+    exact mul_le_mul_of_nonneg_left (hN j) (sq_nonneg _)
+  have hI : 0 ≤ ∫ x, F x ^ 2 ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
+  refine le_of_sq_le_mul_self (mul_nonneg (mul_nonneg hc hN0) hI) ?_
+  have hCS := sq_integral_mul_le_of_continuous (ν := μ) hf hF
+  rw [hfF] at hCS
+  exact (hCS.trans (mul_le_mul_of_nonneg_right hfD hI)).trans_eq (by ring)
+
+/-! ### The kernels of a spectral system -/
+
 variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
+
+omit [CompactSpace M] [BorelSpace M] [IsFiniteMeasure μ] in
+/-- The kernel `B_L(·, w)` of a multiplier belongs to `E_L`. -/
+theorem kernel_left_mem_E (H : ℝ → ℝ) (L : ℝ) (w : M) :
+    (fun z ↦ S.kernel H L z w) ∈ S.E L := by
+  simp only [S.kernel_comm H L _ w]
+  exact S.kernel_mem_E H L w
 
 /-- The normalized kernel `b_L^ε(z, w) = B_L^ε(z, w) / ‖B_L^ε(·, w)‖₂`. -/
 def rieszKernel (S : SpectralSystem M μ) (β : ℝ → ℝ) (L : ℝ) : M → M → ℝ :=
@@ -41,9 +154,8 @@ def rieszKernel (S : SpectralSystem M μ) (β : ℝ → ℝ) (L : ℝ) : M → M
 /-- `∫ B(z, w) B(z, w') dμ(z)` is the kernel of the multiplier `H²` at `(w, w')`. -/
 theorem integral_kernel_mul_kernel (H : ℝ → ℝ) (L : ℝ) (w w' : M) :
     ∫ z, S.kernel H L z w * S.kernel H L z w' ∂μ = S.kernel (fun x ↦ H x ^ 2) L w w' := by
-  have hi : Integrable (fun z ↦ S.kernel H L z w') μ := by
-    simp only [S.kernel_comm H L _ w']
-    exact integrable_of_continuous_compact (S.continuous_kernel_right H L w')
+  have hi : Integrable (fun z ↦ S.kernel H L z w') μ :=
+    integrable_of_continuous_compact (S.continuous_of_mem_E (kernel_left_mem_E H L w'))
   have e : (fun z ↦ S.kernel H L z w') =
       fun z ↦ ∑ j ∈ S.idx L, (H (S.lam j / L) * S.φ j w') * S.φ j z :=
     funext fun z ↦ Finset.sum_congr rfl fun j _ ↦ by ring
@@ -136,8 +248,7 @@ theorem exists_abs_rieszKernel_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε ≤
   refine ⟨C / √c, div_pos hC (Real.sqrt_pos.2 hc), fun L hL z w ↦ ?_⟩
   have hL0 : 0 < L := one_pos.trans_le hL
   have hLm : 0 < L ^ m := pow_pos hL0 m
-  have hD : 0 < (1 + L * dist z w) ^ N :=
-    pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hL0.le dist_nonneg)) N
+  have hD : 0 < (1 + L * dist z w) ^ N := by positivity
   unfold rieszKernel normalizedKernel
   rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
   calc |S.kernel β L z w| / √(∫ x, S.kernel β L x w ^ 2 ∂μ)
@@ -159,8 +270,7 @@ theorem exists_integral_decay_mul_decay_le (h : S.IsLocalized m) {N : ℕ} (hN :
   obtain ⟨C, hC, hI⟩ := h.exists_integral_decay_le hN
   refine ⟨2 ^ N * (C + C), by positivity, fun L hL w w' ↦ ?_⟩
   have hL0 : 0 ≤ L := zero_le_one.trans hL
-  have hpos : ∀ x y : M, (0 : ℝ) < 1 + L * dist x y := fun x y ↦
-    add_pos_of_pos_of_nonneg one_pos (mul_nonneg hL0 dist_nonneg)
+  have hpos : ∀ x y : M, (0 : ℝ) < 1 + L * dist x y := fun x y ↦ by positivity
   have hint : ∀ v : M, Integrable (fun z ↦ L ^ m / (1 + L * dist z v) ^ N) μ := fun v ↦
     integrable_of_continuous_compact
       (continuous_decay_dist hL0 _ N continuous_id continuous_const)
@@ -214,8 +324,7 @@ theorem exists_abs_gram_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε ≤ 1) {β
   refine ⟨C / c, div_pos hC hc, fun L hL w w' ↦ ?_⟩
   have hL0 : 0 < L := one_pos.trans_le hL
   have hLm : 0 < L ^ m := pow_pos hL0 m
-  have hD : 0 < (1 + L * dist w w') ^ N :=
-    pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hL0.le dist_nonneg)) N
+  have hD : 0 < (1 + L * dist w w') ^ N := by positivity
   have e : ∫ z, rieszKernel S β L z w * rieszKernel S β L z w' ∂μ =
       S.kernel (fun x ↦ β x ^ 2) L w w' /
         (√(∫ x, S.kernel β L x w ^ 2 ∂μ) * √(∫ x, S.kernel β L x w' ^ 2 ∂μ)) := by

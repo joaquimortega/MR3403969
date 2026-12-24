@@ -14,7 +14,13 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume
 # Polynomials on the sphere
 
 The main example of the paper: the restrictions to `𝕊ᵐ ⊂ ℝᵐ⁺¹` of the polynomials of degree at most
-`k`, with the surface measure.
+`k`, with the surface measure, have uniformly bounded orthonormal systems of size at least
+`(1 - ε)` times their dimension. Reference: J. Marzo, J. Ortega-Cerdà, *Uniformly bounded
+orthonormal polynomials on the sphere*, Bull. London Math. Soc. 47 (2015), 883–891.
+
+It is Theorem 2.4 for the sphere: these polynomials form the space `E_L` with
+`L = √(k (k + m - 1))` (spherical harmonics), the sphere is admissible, and the Riemannian volume is
+the surface measure.
 -/
 
 @[expose] public noncomputable section
@@ -36,18 +42,18 @@ def spherePoly (m k : ℕ) : Submodule ℝ (Sph m → ℝ) :=
 private theorem exists_eq_eval_of_mem {m k : ℕ} {f : Sph m → ℝ} (hf : f ∈ spherePoly m k) :
     ∃ P : MvPolynomial (Fin (m + 1)) ℝ, P.totalDegree ≤ k ∧
       ∀ x : Sph m, f x = P.eval (x : EuclideanSpace ℝ (Fin (m + 1))) := by
-  induction hf using Submodule.span_induction with
-  | mem _ hu => exact hu
-  | zero => exact ⟨0, by simp, by simp⟩
-  | add u v _ _ hu hv =>
-    obtain ⟨P, hP, hPu⟩ := hu
-    obtain ⟨Q, hQ, hQv⟩ := hv
-    exact ⟨P + Q, (MvPolynomial.totalDegree_add P Q).trans (max_le hP hQ),
-      fun x ↦ by simp [hPu x, hQv x]⟩
-  | smul c _ _ hu =>
-    obtain ⟨P, hP, hPu⟩ := hu
-    exact ⟨c • P, (MvPolynomial.totalDegree_smul_le c P).trans hP,
-      fun x ↦ by simp [hPu x, MvPolynomial.smul_eval]⟩
+  have hle : spherePoly m k ≤ (MvPolynomial.restrictTotalDegree (Fin (m + 1)) ℝ k).map
+      (LinearMap.pi fun x : Sph m ↦ (MvPolynomial.aeval (R := ℝ)
+        ((x : EuclideanSpace ℝ (Fin (m + 1))) : Fin (m + 1) → ℝ)).toLinearMap) :=
+    Submodule.span_le.2 fun g ⟨P, hP, hg⟩ ↦
+      ⟨P, (MvPolynomial.mem_restrictTotalDegree _ _ _).2 hP, funext fun x ↦ (hg x).symm⟩
+  obtain ⟨P, hP, rfl⟩ := hle hf
+  exact ⟨P, (MvPolynomial.mem_restrictTotalDegree _ _ _).1 hP, fun _ ↦ rfl⟩
+
+/-- The eigenvalues `d (d + m - 1)` of the sphere are nonnegative. -/
+private theorem natCast_mul_add_sub_one_nonneg {m : ℕ} (hm : 1 ≤ m) (d : ℕ) :
+    0 ≤ (d : ℝ) * ((d : ℝ) + m - 1) := by
+  simpa using (TauCeti.strictMono_natCast_mul_add_sub_one hm).monotone d.zero_le
 
 /-- On the sphere, a homogeneous polynomial of degree `d ≤ k` is in `E_L`, `L = √(k (k + m - 1))`:
 it is a sum of harmonic polynomials of degrees at most `d`. -/
@@ -59,9 +65,6 @@ private theorem sphereEval_mem_bandlimited {m k d : ℕ} (hm : 1 ≤ m) (hd : d 
   have : Fact (finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) := ⟨finrank_euclideanSpace_fin⟩
   have hmono : StrictMono fun d : ℕ ↦ (d : ℝ) * ((d : ℝ) + m - 1) :=
     TauCeti.strictMono_natCast_mul_add_sub_one hm
-  have h0 : ∀ e : ℕ, 0 ≤ (e : ℝ) * ((e : ℝ) + m - 1) := fun e ↦ by
-    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
-    exact mul_nonneg e.cast_nonneg (by linarith [e.cast_nonneg (α := ℝ)])
   let T : MvPolynomial (Fin (m + 1)) ℝ →ₗ[ℝ] (Sph m → ℝ) :=
     { toFun := fun q ↦ ⇑(MvPolynomial.sphereEval q)
       map_add' := fun a b ↦ by rw [map_add, FunLike.coe_add]
@@ -78,7 +81,8 @@ private theorem sphereEval_mem_bandlimited {m k d : ℕ} (hm : 1 ≤ m) (hd : d 
     (l := √(((d - 2 * j : ℕ) : ℝ) * (((d - 2 * j : ℕ) : ℝ) + m - 1)))
     (TauCeti.contMDiff_harmonicSphereRestriction _ ⟨h, hh⟩) (Real.sqrt_nonneg _)
     (Real.sqrt_le_sqrt (hmono.monotone ((Nat.sub_le _ _).trans hd))) fun x ↦ ?_
-  rw [TauCeti.laplaceBeltrami_harmonicSphereRestriction, Real.sq_sqrt (h0 _)]
+  rw [TauCeti.laplaceBeltrami_harmonicSphereRestriction,
+    Real.sq_sqrt (natCast_mul_add_sub_one_nonneg hm _)]
   ring
 
 /-- The polynomials of degree at most `k` form the space `E_L` with `L = √(k (k + m - 1))`. (The
@@ -96,13 +100,10 @@ theorem eigenspaces_sphere {m : ℕ} (hm : 1 ≤ m) (k : ℕ) :
     obtain ⟨d, hd, P, hP⟩ := TauCeti.eq_harmonicSphereRestriction_of_laplaceBeltrami_eq_neg_mul
       hm f (hf.of_le (by exact WithTop.coe_le_coe.2 le_top)) hf0 (lam := l ^ 2)
       fun x ↦ by rw [heq]
-    have hA : 0 ≤ (k : ℝ) * ((k : ℝ) + m - 1) := by
-      have : (1 : ℝ) ≤ m := by exact_mod_cast hm
-      exact mul_nonneg k.cast_nonneg (by linarith [k.cast_nonneg (α := ℝ)])
     have hdk : d ≤ k := by
       refine (TauCeti.strictMono_natCast_mul_add_sub_one hm).le_iff_le.1 ?_
       change (d : ℝ) * ((d : ℝ) + m - 1) ≤ (k : ℝ) * ((k : ℝ) + m - 1)
-      rw [← hd, ← Real.sq_sqrt hA]
+      rw [← hd, ← Real.sq_sqrt (natCast_mul_add_sub_one_nonneg hm k)]
       exact pow_le_pow_left₀ hl hlk 2
     refine Submodule.subset_span ⟨P, ?_, fun x ↦ ?_⟩
     · exact ((MvPolynomial.mem_harmonicSubmodule_iff.1 P.property).1.totalDegree_le).trans hdk

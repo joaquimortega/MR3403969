@@ -53,3 +53,14 @@ The remaining theorems are the abstract ones.
 ones, and on the sphere a homogeneous one is a sum of harmonic ones of degree `≤ k`: `MvPolynomial.homogeneousSubmodule_eq_iSup_map_mulLeft_normSq_pow`; copy the argument of `isAdmissible_sphere_euclidean` in `BeurlingLandau/Examples/Sphere.lean`. NOTEBOOK: `E_{k(k+m-1)}` in the paper should be `E_{√(k(k+m-1))}`.
 **`isVolume_toSphere`.** `isVolume_iff`; `toSphere volume = comap of μHE[m]` (`TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure`) and `map_subtypeVal_riemannianVolume_sphere_eq_restrict_euclideanHausdorffMeasure`; the inclusion is a measurable embedding.
 **`exists_bounded_polynomials`.** `theorem2_4_real` at `L = √(k(k+m-1))`; an element of the span is the restriction of one polynomial of degree `≤ k` (these restrictions are a submodule). Connectedness of the sphere: `isConnected_sphere`, `m ≥ 1`.
+
+## Implementation notes
+Differences between the final proofs and this document.
+
+* **Shared lemmas on normalized kernels** (`Kernels.lean`, for any kernel `B`): `sum_mul_normalizedKernel_mem`, `integral_mul_sum_normalizedKernel`, `sum_sq_le_of_interpolant` (the lower Riesz inequality from interpolation, used in `exists_isRiesz_fekete` and in (2.2)), `le_mul_sum_sq_of_eq_sum_mul` (the duality argument of the upper inequality), `sum_div_sqrt_sq_le`, `le_of_sq_le_mul_self`, and `kernel_left_mem_E`.
+* **(2.6)** (`exists_abs_gram_le`) is proved from the kernel of `β²` (`integral_kernel_mul_kernel`). The integral estimate `exists_integral_decay_mul_decay_le` is formalized too, but no proof uses it.
+* **`exists_isRiesz_fekete`** and the direction (⇒) of (2.2): the interpolant is paired with `∑ a_j b(·, z_j)` through `sum_sq_le_of_interpolant`.
+* **`isInterpolating_iff_isRiesz`** is split into the private lemmas `isRiesz_of_isInterpolating` and `isInterpolating_of_isRiesz`. In (⇐), `m_L ≤ k_L` comes from the injectivity of the synthesis operator `a ↦ ∑ a_j k(·, z_j)`, and the Gram matrix is used as a linear map on `ℝ^{m_L}`, inverted because it is injective.
+* **`riesz_upper_iff`**: both directions are proved by duality and Cauchy–Schwarz, without adjoint operators.
+* **Main.lean**: the private lemma `exists_system` gives the finite volume and the localized spectral system used by the theorems on manifolds. `finrank ℂ (complexSpan V) ≤ finrank ℝ V` is proved (only the inequality is needed).
+* **`IsEigenbasis.isLocalized`**: the short route (completeness) is the one formalized.

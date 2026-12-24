@@ -16,16 +16,21 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 `M` is a compact connected Riemannian manifold without boundary, of dimension `m ≥ 1`; the paper
 takes `m ≥ 2`. The spaces `E_L` and the volume are defined in coordinates, as in
-`BeurlingLandau.Coordinates`.
+`BeurlingLandau.Coordinates`. Reference: J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal
+polynomials on the sphere*, Bull. London Math. Soc. 47 (2015), 883–891: Theorem 2.4, Theorem 2.8,
+Remark 2.9, the estimates (2.3) and (2.6), Lemma 2.11 and Proposition 2.13.
+
+Each theorem follows from the statement for a localized spectral system, applied to the system of
+eigenfunctions of the Laplacian.
 
 The definitions of arrays (`BL.IsInterpolating`, `BL.TriangularFamily.UniformlySeparated`, …) refer
 to the real numbers `L ≥ 1`; the paper takes `L ≥ 0` and distances `≥ ε / (L + 1)`.
 
 ## Implementation notes
 
-* SIMPLIFICATION: `IsEigenbasis.isLocalized` is not proved by comparing the kernels of two bases of
-  eigenfunctions. Completeness of `S` follows from that of the system of `exists_isLaplace`, as the
-  projection on `E_L` is the same for both; then `SpectralSystem.IsLaplace.isLocalized` applies.
+* `IsEigenbasis.isLocalized` is not proved by comparing the kernels of two bases of eigenfunctions.
+  Completeness of `S` follows from that of the system of `exists_isLaplace`, as the projection on
+  `E_L` is the same for both; then `SpectralSystem.IsLaplace.isLocalized` applies.
 * `theorem2_4` only needs that the complex dimension of the span is at most the real dimension
   of `E_L`.
 -/
@@ -40,25 +45,17 @@ namespace UBP
 /-- The complex span of a space of real functions has at most the same dimension. -/
 private theorem finrank_complexSpan_le {X : Type*} (V : Submodule ℝ (X → ℝ))
     [FiniteDimensional ℝ V] : finrank ℂ (complexSpan V) ≤ finrank ℝ V := by
+  let T : (X → ℝ) →ₗ[ℝ] (X → ℂ) := Complex.ofRealCLM.toLinearMap.compLeft X
   let b := finBasis ℝ V
-  let c : Fin (finrank ℝ V) → X → ℂ := fun i x ↦ ((b i : X → ℝ) x : ℂ)
-  have hle : complexSpan V ≤ Submodule.span ℂ (Set.range c) := by
+  have hle : complexSpan V ≤ Submodule.span ℂ (Set.range ((T ∘ₗ V.subtype) ∘ b)) := by
     refine Submodule.span_le.2 ?_
     rintro _ ⟨f, hf, rfl⟩
-    have e : (fun x ↦ (f x : ℂ)) = ∑ i, (b.repr ⟨f, hf⟩ i : ℂ) • c i := by
-      funext x
-      have h := congrArg (fun g : V ↦ (g : X → ℝ) x) (b.sum_repr ⟨f, hf⟩)
-      simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
-        smul_eq_mul] at h
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, c]
-      exact_mod_cast h.symm
-    change (fun x ↦ (f x : ℂ)) ∈ Submodule.span ℂ (Set.range c)
-    rw [e]
-    exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  have := FiniteDimensional.span_of_finite ℂ (Set.finite_range c)
-  refine (Submodule.finrank_mono hle).trans ((finrank_range_le_card c).trans ?_)
-  simp
+    refine Submodule.span_le_restrictScalars ℝ ℂ _ ?_
+    rw [Set.range_comp, Submodule.span_image, b.span_eq]
+    exact ⟨⟨f, hf⟩, trivial, rfl⟩
+  have := FiniteDimensional.span_of_finite ℂ (Set.finite_range ((T ∘ₗ V.subtype) ∘ b))
+  exact (Submodule.finrank_mono hle).trans
+    ((finrank_range_le_card _).trans_eq (Fintype.card_fin _))
 
 section WithoutDistance
 
@@ -78,7 +75,7 @@ private theorem finiteDimensional_eigenspaces (L : ℝ) :
   let _ : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
   obtain ⟨S, hS⟩ := exists_isLaplace I M
   rw [eigenspaces_eq, ← hS.E_eq]
-  exact FiniteDimensional.span_of_finite ℝ ((S.finite_le L).image _)
+  infer_instance
 
 /-- **Theorem 2.4** with real valued functions, for all real `L`. -/
 theorem theorem2_4_real (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
@@ -149,6 +146,16 @@ theorem exists_isEigenbasis (hμ : IsVolume I μ) :
     fun i x ↦ by rw [laplacian_eq (hS.contMDiff i)]; exact hS.laplaceBeltrami_eq i x,
     fun L ↦ by rw [hS.E_eq, eigenspaces_eq]⟩
 
+/-- The volume is finite, and there is a localized spectral system whose spaces are the `E_L`: that
+of the eigenfunctions of the Laplacian. -/
+private theorem exists_system [Nonempty M] [IsRiemannianManifold I M]
+    (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) :
+    ∃ (_ : IsFiniteMeasure μ) (S : SpectralSystem.{u, u} M μ),
+      S.E = eigenspaces I M ∧ S.IsLocalized (finrank ℝ E) := by
+  obtain rfl := isVolume_iff.1 hμ
+  obtain ⟨S, hS⟩ := exists_isLaplace I M
+  exact ⟨inferInstance, S, (funext hS.E_eq).trans (eigenspaces_eq I M).symm, hS.isLocalized hm⟩
+
 end Eigenbasis
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -164,24 +171,18 @@ theorem theorem2_8 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
     (hε1 : ε < 1) (hZ : ∀ L : ℝ, 1 - ε ≤ L → IsFekete (eigenspaces I M L) (Z.pt L)) :
     IsInterpolating μ (eigenspaces I M)
       ⟨fun L ↦ Z.card ((1 - ε) * L), fun L ↦ Z.pt ((1 - ε) * L)⟩ := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  rw [← hE]
-  exact h.theorem10 (by rw [hE]; exact hM) hε hε1 (by rw [hE]; exact hZ)
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  rw [← hE] at hM hZ ⊢
+  exact h.theorem10 hM hε hε1 hZ
 
 /-- **Remark 2.9.** Fekete points of degree `L` are interpolating for `E_{(1+ε)L}`. -/
 theorem remark2_9 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
     (hM : IsAdmissible (eigenspaces I M)) {Z : TriangularFamily M}
     (hZ : IsFeketeFamily (eigenspaces I M) Z) {ε : ℝ} (hε : 0 < ε) :
     IsInterpolating μ (fun L ↦ eigenspaces I M ((1 + ε) * L)) Z := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  rw [← hE]
-  exact isInterpolating_enlarged h (by rw [hE]; exact hM) (by rw [hE]; exact hZ) hε
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  rw [← hE] at hM hZ ⊢
+  exact isInterpolating_enlarged h hM hZ hε
 
 /-- The equivalent definition (2.2) of the interpolating arrays: `B L` is the reproducing kernel
 of `E_L`. -/
@@ -189,14 +190,9 @@ theorem isInterpolating_iff (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {B 
     (hB : ∀ L, IsReproducingKernel μ (eigenspaces I M L) (B L)) (Z : TriangularFamily M) :
     IsInterpolating μ (eigenspaces I M) Z ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       IsRiesz μ (fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)) C := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  have hB' : B = S.K := funext fun L ↦
-    isReproducingKernel_iff.1 (by rw [hE]; exact hB L)
-  subst hB'
-  rw [← hE]
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  rw [← hE] at hB ⊢
+  obtain rfl : B = S.K := funext fun L ↦ isReproducingKernel_iff.1 (hB L)
   exact isInterpolating_iff_isRiesz h Z
 
 /-- The equivalent definition with the Gram matrices, which are uniformly bounded and uniformly
@@ -206,21 +202,13 @@ theorem isInterpolating_iff_gramMatrix (hm : 1 ≤ finrank ℝ E) (hμ : IsVolum
     (Z : TriangularFamily M) :
     IsInterpolating μ (eigenspaces I M) Z ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       HasTwoSidedBound (gramMatrix μ fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)) C := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  have hB' : B = S.K := funext fun L ↦
-    isReproducingKernel_iff.1 (by rw [hE]; exact hB L)
-  subst hB'
-  rw [← hE]
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  rw [← hE] at hB ⊢
+  obtain rfl : B = S.K := funext fun L ↦ isReproducingKernel_iff.1 (hB L)
   rw [isInterpolating_iff_isRiesz h Z]
   refine exists_congr fun C ↦ and_congr_right fun hC ↦ forall₂_congr fun L _ ↦ ?_
   refine isRiesz_iff_gramMatrix (fun i j ↦ ?_) hC
-  have hc : ∀ w, Continuous fun z ↦
-      normalizedKernel (TauCeti.riemannianVolume I M) (S.K L) z w := fun w ↦
+  have hc : ∀ w, Continuous fun z ↦ normalizedKernel μ (S.K L) z w := fun w ↦
     (continuous_finsetSum _ fun k _ ↦ (S.continuous_φ k).mul continuous_const).div_const _
   exact ((hc _).mul (continuous_star.comp (hc _))).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
@@ -233,24 +221,17 @@ theorem riesz_upper_iff_finiteUnionSeparated (hm : 1 ≤ finrank ℝ E) (hμ : I
     (∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ a : Fin (Z.card L) → ℝ,
       ∫ z, (∑ j, a j * normalizedKernel μ (B L) z (Z.pt L j)) ^ 2 ∂μ ≤ C * ∑ j, a j ^ 2) ↔
       Z.FiniteUnionSeparated := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  have hB' : B = S.K := funext fun L ↦
-    isReproducingKernel_iff.1 (by rw [hE]; exact hB L)
-  subst hB'
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  rw [← hE] at hB
+  obtain rfl : B = S.K := funext fun L ↦ isReproducingKernel_iff.1 (hB L)
   exact riesz_upper_iff h Z
 
 /-- Interpolating arrays are uniformly separated. -/
 theorem uniformlySeparated_of_isInterpolating (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
     {Z : TriangularFamily M} (hZ : IsInterpolating μ (eigenspaces I M) Z) :
     Z.UniformlySeparated := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  have h := hS.isLocalized hm
-  have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm
-  exact h.proposition1 (by rw [hE]; exact hZ)
+  obtain ⟨_, S, hE, h⟩ := exists_system I hm hμ
+  exact h.proposition1 (hE ▸ hZ)
 
 /-- **Proposition 2.13.** The points `z_j` are separated by `s / L`. The exponent is a natural
 number; the paper does not say it. -/
@@ -259,9 +240,8 @@ theorem proposition2_13 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {N : �
     ∃ C : ℝ, ∀ L : ℝ, 1 ≤ L → ∀ (n : ℕ) (z : Fin n → M),
       (∀ i j, i ≠ j → s / L ≤ dist (z i) (z j)) → ∀ x : M,
         ∑ j, 1 / (1 + L * dist x (z j)) ^ N ≤ C := by
-  obtain rfl := isVolume_iff.1 hμ
-  obtain ⟨S, hS⟩ := exists_isLaplace I M
-  obtain ⟨C, _, hC⟩ := (hS.isLocalized hm).exists_sum_decay_le hN hs
+  obtain ⟨_, S, -, h⟩ := exists_system I hm hμ
+  obtain ⟨C, _, hC⟩ := h.exists_sum_decay_le hN hs
   refine ⟨C, fun L hL n z hz x ↦ ?_⟩
   simpa [dist_comm x, dist_nonneg] using hC L hL n z hz 0 le_rfl x
 
