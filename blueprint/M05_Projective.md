@@ -33,6 +33,6 @@ Total mass: `H²(𝔹_m)` has the normalized measure; another constant multiple 
 * The embedding by projectors (`projectorEmbedding`, its smoothness, injectivity, immersion and equivariance) is in its own file `Projective/Embedding.lean`, imported by `Volume.lean`.
 * The action of `U(n+1)` on the unit sphere is Tau Ceti's (`Matrix.UnitaryGroup.instMulActionUnitSphere`); transitivity on `ℂℙⁿ` comes from that of the linear isometries on the sphere, not from `Topology/ComplexProjectiveSpace`.
 * `eq_of_unitary_invariant` assumes directly that `ν` and `ν'` are invariant under every unitary matrix (before: under continuous maps `T` of `ℂℙⁿ` lifting each linear isometry).
-* `toLinearIsometryEquiv_eq_toLp_mulVec` is gone (it was `Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`); equivariance of the embedding is `Projectivization.hermitianProjector_unitary_smul`.
+* The unitary matrices act by `Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`; equivariance of the embedding is `Projectivization.hermitianProjector_unitary_smul`.
 * Connectedness of `ℂℙⁿ` needs no instance of ours.
-* Library duplicates kept because the Tau Ceti modules are not compiled in the shared store: `eq_measure_univ_smul_map` (`MeasureTheory/Group/Action`), the `ContinuousSMul` instance on `ℂℙⁿ` (`Topology/Algebra/Projectivization/Action`), `hopf` and its continuity and surjectivity (`Topology/ComplexProjectiveSpace/Projectivization`), `sphereMeasure` (`Probability/Distributions/Uniform/Sphere/Basic`).
+* Similar to results of Tau Ceti and kept: `hopf` with its continuity and surjectivity (`Topology/ComplexProjectiveSpace/Projectivization`) and `sphereMeasure` (`Probability/Distributions/Uniform/Sphere/Basic`).
