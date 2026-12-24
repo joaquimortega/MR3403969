@@ -223,7 +223,7 @@ automation:
         Each implementer worked in its own git worktree with a memory-capped build wrapper; a script listed
         at every merge the statements that had changed.
       cost:
-        wall_time: "about four hours (24 December 2026), of which almost two were a pause for a usage limit"
+        wall_time: "about three and a half hours (24 December 2026), of which almost two were a pause for a usage limit"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-
