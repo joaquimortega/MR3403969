@@ -52,7 +52,7 @@ A corrected version of the paper is [`fixed/bounded_polynomials_fixed.pdf`](fixe
 ## Status
 
 **No `sorry`, no hypotheses from the literature.** The main theorems depend only on `propext`, `Classical.choice` and `Quot.sound`. 20 theorems are accepted by [comparator](https://github.com/leanprover/comparator) against the self-contained file
-[`BoundedPolynomialsChallenge.lean`](BoundedPolynomialsChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library `BoundedPolynomials` (4190 lines, 18 files) builds without warnings with the Mathlib standard linter set.
+[`BoundedPolynomialsChallenge.lean`](BoundedPolynomialsChallenge.lean) (see [`comparator/README.md`](comparator/README.md)). The library `BoundedPolynomials` (4974 lines, 19 files) builds without warnings with the Mathlib standard linter set; see [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 
 The folders `BeurlingLandau/` (11080 lines), `FeketeManifolds/` (15506 lines) and `FockHypersurfaces/` (3218 lines) are copied from the formalizations of references [13] (MR2956935) and [9] (MR3459956) of the paper; see [`VENDORED.md`](VENDORED.md).
 
@@ -72,7 +72,7 @@ lake build BoundedPolynomials
 | `BoundedPolynomials/` | the formalization: `Defs.lean`; `Matrix/` (Jaffard's theorem), `Core/` (construction of the functions), `Riemannian/` (Theorem 2.4), `Sphere.lean`, `Complex/` (Theorem 2.1), `Projective/` (Corollary 2.2) |
 | `BeurlingLandau/`, `FeketeManifolds/`, `FockHypersurfaces/` | vendored files |
 | `BoundedPolynomialsChallenge.lean`, `BoundedPolynomialsSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
-| `blueprint/` | one detailed proof document per module, guides |
+| `blueprint/` | one detailed proof document per module, guides, quality pass |
 | `reviews/` | independent reviews of the statements and proofs before the implementation |
 | `NOTEBOOK.md` | errors, gaps, choices and simplifications |
 | `fixed/` | the corrected paper (the TeX and the version with changes in red are kept locally) |

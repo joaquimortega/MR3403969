@@ -71,7 +71,7 @@ classification:
 status:
   scope: >-
     20 main theorems checked by comparator and three statements on the sphere, without sorry and without
-    hypotheses from the literature. 86 files, 33994 lines, including the vendored folders.
+    hypotheses from the literature. 87 files, 34778 lines, including the vendored folders.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -223,7 +223,7 @@ automation:
         Each implementer worked in its own git worktree with a memory-capped build wrapper; a script listed
         at every merge the statements that had changed.
       cost:
-        wall_time: "@WALL@"
+        wall_time: "about four hours (24 December 2026), of which almost two were a pause for a usage limit"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-

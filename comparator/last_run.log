@@ -1,0 +1,27 @@
+Resolving dependencies
+Building BoundedPolynomialsChallenge
+⚠ [18399/18401] Replayed BoundedPolynomialsChallenge
+warning: BoundedPolynomialsChallenge.lean:676:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:712:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:755:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:785:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:817:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:852:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:859:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:881:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:895:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:903:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:911:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:919:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:928:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:937:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:944:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:956:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:961:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:968:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:978:8: declaration uses `sorry`
+warning: BoundedPolynomialsChallenge.lean:1011:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, UBP.theorem2_1, UBP.corollary2_2, UBP.theorem2_4, UBP.theorem2_4_real, UBP.exists_bounded_polynomials, UBP.theorem2_8, UBP.remark2_9, UBP.isInterpolating_iff, UBP.isInterpolating_iff_gramMatrix, UBP.riesz_upper_iff_finiteUnionSeparated, UBP.uniformlySeparated_of_isInterpolating, UBP.estimate2_3, UBP.lemma2_11, UBP.estimate2_6, UBP.theorem2_12, UBP.proposition2_13, UBP.exists_isEigenbasis, UBP.IsEigenbasis.isLocalized, UBP.isReproducingKernel_iff, UBP.exists_bounded_orthonormal, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from BoundedPolynomialsChallenge
+Building BoundedPolynomialsSolution
+Build completed successfully (23395 jobs).
