@@ -26,10 +26,9 @@ Total mass: `H²(𝔹_m)` has the normalized measure; another constant multiple 
 * `exists_metric`: `import all FeketeManifolds.Geometry.Volume`, the distance `MetricSpace.ofRiemannianMetric` on `CPn n`, and `FM.isVolume_iff.2 rfl`.
 * `corollary2_2`: `integral_map` needs the measurability of `val s_i · conj(val s_j)`: `hopf` is a quotient map (continuous, closed, surjective) and the composition is `P_i conj(P_j)`, continuous. Add `continuous_hopf`, `surjective_hopf`, `isQuotientMap_hopf`.
 * `exists_polyEquiv`: the converse family is `0` outside `U_i` with an explicit `if` (for `k = 0`, `P/0^0 = P`). Shorter: `Projectivization.holomorphicTwistSectionsEquiv`.
-* `eq_of_unitary_invariant`: Fubini on `U(n+1) × ℂℙⁿ` (`Measure.prod_apply`, `prod_apply_symm`), without integrals of continuous functions.
+* `eq_of_unitary_invariant`: Fubini on `U(n+1) × ℂℙⁿ` without integrals of continuous functions: `eq_measure_univ_smul_map_smul_const` in `TauCeti.MeasureTheory.Group.Action`.
 * The isometry `A ↦ UAU*` is the action of `U ⊗ₖ Ū`. Invariance of the surface measure: `LinearIsometryEquiv.map_toSphere`.
 * Curvature: compute `fderiv (fderiv (log(1+‖z‖²)))` directly.
-* Complete drafts of all the proofs: `scratch/rv3_{b,d,e,f,g}.lean` (local).
 ## Implementation notes
 * The embedding by projectors (`projectorEmbedding`, its smoothness, injectivity, immersion and equivariance) is in its own file `Projective/Embedding.lean`, imported by `Volume.lean`.
 * The action of `U(n+1)` on the unit sphere is Tau Ceti's (`Matrix.UnitaryGroup.instMulActionUnitSphere`); transitivity on `ℂℙⁿ` comes from that of the linear isometries on the sphere, not from `Topology/ComplexProjectiveSpace`.

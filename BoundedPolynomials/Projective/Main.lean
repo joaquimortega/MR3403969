@@ -25,7 +25,7 @@ orthonormality back to the sphere by the Hopf map.
 
 * For `m = 1` (dimension `0`, not covered by `theorem2_1`) the single polynomial `z ^ k` is used.
 * To transport the orthonormality one needs that `val s_i * conj (val s_j)` is measurable; it is
-  continuous because the Hopf map is a quotient map (CORRECTION).
+  continuous because the Hopf map is a quotient map.
 * NOTEBOOK: the paper's Corollary 2.2 says "for all `m, k ≥ 1` there is a constant `C_ε`"; the
   constant depends on `m` and `ε` but not on `k`.
 -/

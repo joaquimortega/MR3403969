@@ -8,8 +8,10 @@ module
 public import BoundedPolynomials.Projective.Embedding
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
+public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Hausdorff
 public import TauCeti.Geometry.Sphere.LinearIsometry
+public import TauCeti.Topology.Algebra.Projectivization.Action
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import all FeketeManifolds.Geometry.Volume
 
@@ -28,8 +30,8 @@ sphere*, Bull. London Math. Soc. 47 (2015).
 
 ## Implementation notes
 
-* `eq_of_unitary_invariant` uses Fubini on `U(n+1) × ℂℙⁿ` and the Haar measure of `U(n+1)`,
-  without integrals of continuous functions (SIMPLIFICATION).
+* `eq_of_unitary_invariant` uses the uniqueness of the invariant measures on a homogeneous space
+  (`TauCeti.MeasureTheory.Group.Action`) and the Haar measure of `U(n+1)`.
 * In `exists_metric` the identification of `FM.IsVolume` with the Riemannian volume is
   `FM.isVolume_iff`, which is private in the vendored file and is reached with `import all`.
   Invariance of the surface measure is `LinearIsometryEquiv.map_toSphere`.
@@ -116,17 +118,6 @@ private theorem unitary_smul_hopf {n : ℕ} (A : Matrix.unitaryGroup (Fin (n + 1
   rw [one_smul, Matrix.UnitaryGroup.coe_smul_unitSphere]
   rfl
 
-/-- The unitary group acts continuously on `ℂℙⁿ`. -/
-instance (n : ℕ) : ContinuousSMul (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn n) where
-  continuous_smul := by
-    have hc : Continuous (Prod.map id (hopf n) :
-        Matrix.unitaryGroup (Fin (n + 1)) ℂ × CSph (n + 1) → _) :=
-      continuous_id.prodMap (continuous_hopf n)
-    refine (hc.isClosedMap.isQuotientMap hc
-      (Function.surjective_id.prodMap (surjective_hopf n))).continuous_iff.2 ?_
-    exact ((continuous_hopf n).comp continuous_smul).congr
-      fun p ↦ (unitary_smul_hopf p.1 p.2).symm
-
 /-- The unitary group acts transitively on `ℂℙⁿ`. -/
 instance (n : ℕ) : MulAction.IsPretransitive (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn n) where
   exists_smul_eq x y := by
@@ -136,33 +127,6 @@ instance (n : ℕ) : MulAction.IsPretransitive (Matrix.unitaryGroup (Fin (n + 1)
       (EuclideanSpace ℂ (Fin (n + 1)) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin (n + 1))) v w
     refine ⟨Matrix.UnitaryGroup.ofLinearIsometryEquiv f, ?_⟩
     rw [unitary_smul_hopf, Matrix.UnitaryGroup.ofLinearIsometryEquiv_smul_unitSphere, hf]
-
-/-- A finite measure invariant under a transitive action is its mass times the image of a right
-invariant probability measure of the group by an orbit map. -/
-private theorem eq_measure_univ_smul_map {G X : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] [MulAction G X] [MeasurableSpace X] [MeasurableSMul₂ G X]
-    [MulAction.IsPretransitive G X] (γ : Measure G) [IsProbabilityMeasure γ]
-    [γ.IsMulRightInvariant] (ν : Measure X) [IsFiniteMeasure ν]
-    (hν : ∀ g : G, ν.map (g • ·) = ν) (x : X) : ν = ν Set.univ • γ.map (· • x) := by
-  have hmap : ∀ y : X, γ.map (· • y) = γ.map (· • x) := fun y ↦ by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x y
-    have h : (fun h : G ↦ h • g • x) = (· • x) ∘ (· * g) :=
-      funext fun h ↦ (mul_smul h g x).symm
-    rw [h, ← Measure.map_map (measurable_smul_const x) (measurable_mul_const g),
-      map_mul_right_eq_self]
-  ext s hs
-  set t := (fun p : G × X ↦ p.1 • p.2) ⁻¹' s
-  have hm : MeasurableSet t := measurable_smul hs
-  have h1 : ∀ g : G, ν (Prod.mk g ⁻¹' t) = ν s := fun g ↦ by
-    conv_rhs => rw [← hν g, Measure.map_apply (measurable_const_smul g) hs]
-    rfl
-  have h2 : ∀ y : X, γ ((fun g ↦ (g, y)) ⁻¹' t) = γ.map (· • x) s := fun y ↦ by
-    rw [← hmap y, Measure.map_apply (measurable_smul_const y) hs]
-    rfl
-  have h3 := (Measure.prod_apply (μ := γ) (ν := ν) hm).symm.trans
-    (Measure.prod_apply_symm (μ := γ) (ν := ν) hm)
-  simp only [h1, h2, lintegral_const, measure_univ, mul_one] at h3
-  rw [h3, smul_apply, smul_eq_mul, mul_comm]
 
 /-- Two finite measures of the same mass on `ℂℙⁿ` that are invariant under the unitary group are
 equal. -/
@@ -182,7 +146,13 @@ theorem eq_of_unitary_invariant {n : ℕ} {ν ν' : Measure (CPn n)} [IsFiniteMe
       simp⟩
     exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _⟩
   let x : CPn n := hopf n ⟨EuclideanSpace.single 0 1, by simp⟩
-  rw [eq_measure_univ_smul_map γ ν hν x, eq_measure_univ_smul_map γ ν' hν' x, hmass]
+  have hinv : ∀ {ρ : Measure (CPn n)}, (∀ A : Matrix.unitaryGroup (Fin (n + 1)) ℂ,
+      ρ.map (A • ·) = ρ) → SMulInvariantMeasure (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn n) ρ :=
+    fun h ↦ ⟨fun A s hs ↦ by
+      conv_rhs => rw [← h A, Measure.map_apply (measurable_const_smul A) hs]⟩
+  have := hinv hν
+  have := hinv hν'
+  rw [eq_measure_univ_smul_map_smul_const γ ν x, eq_measure_univ_smul_map_smul_const γ ν' x, hmass]
 
 /-- A measure whose image by an embedding is the restriction of a Hausdorff measure to the range is
 invariant under the homeomorphisms induced by isometries of the ambient space. -/

@@ -662,8 +662,6 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory
-
 open scoped ComplexConjugate lp ComplexOrder
 
 namespace UBP
@@ -752,7 +750,8 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [T2Space X] [CompactSpace X]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, Cn n) ∞ (Cn n) (fun x : X ↦ TangentSpace 𝓘(ℝ, Cn n) x)]
   [MeasurableSpace X] [BorelSpace X] {V : Measure X}
 
-/-- **Theorem 2.1.** -/
+/-- **Theorem 2.1.** A positive line bundle over a compact connected complex manifold has, for every
+`k`, uniformly bounded orthonormal sections of `L ^ k` spanning a proportion `1 - ε` of them. -/
 theorem theorem2_1 (hn : 1 ≤ n) (hV : FM.IsVolume n V) {L : HermitianLineBundle n X}
     (hL : L.IsPositive) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, ∀ k : ℕ, ∃ (r : ℕ) (s : Fin r → (L.pow k).ι → X → ℂ),
@@ -775,7 +774,9 @@ section
 
 @[expose] public noncomputable section
 
-open MeasureTheory Module
+open MeasureTheory Module Bundle FM
+
+open scoped ContDiff Manifold LinearAlgebra.Projectivization ComplexConjugate
 
 namespace UBP
 

@@ -28,7 +28,7 @@ needed to apply Theorem 2.1 in the proof of Corollary 2.2 of J. Marzo and J. Ort
   `log (1 + ‖z‖²)`, without restriction to real lines (SIMPLIFICATION).
 * `exists_polyEquiv` goes through Tau Ceti's `Projectivization.holomorphicTwistSectionsEquiv`
   (SIMPLIFICATION). The inverse direction puts the value `0` outside the chart with an explicit
-  `if`, because for `k = 0` the quotient `P / v_i ^ 0` is not `0` (CORRECTION).
+  `if`, because for `k = 0` the quotient `P / v_i ^ 0` is not `0`.
 -/
 
 @[expose] public noncomputable section
