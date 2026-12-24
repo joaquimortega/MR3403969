@@ -27,8 +27,8 @@ The estimate for the reproducing kernels with `N = 1` (pages 887 and 889), the c
 
 1. **Jaffard's theorem** is quoted from [8]. We prove it (`theorem2_12`) with the argument of Brandenburg: `‖A²‖_decay ≤ C ‖A‖_decay^{1+γ} ‖A‖_{ℓ²}^{1-γ}`, `γ < 1`, so the decay constants of the powers of `R`, `‖R‖ < 1`, are summable. The inverse and the inverse square root are power series in `R = 1 - A/b`.
 2. **Theorem 2.8** (Fekete points are interpolating), the estimate (2.3) and the Plancherel–Pólya inequality are quoted from [12, 13, 17]. They are proved in the vendored project `BeurlingLandau`, the formalization of [13]; no result is taken as a hypothesis.
-3. **Theorem 2.1.** The facts on Fekete points and on Bergman kernels are quoted from [3, 9]. They are proved in the vendored project `FeketeManifolds`, the formalization of [9]. The metric of `M` need not be Kähler nor related to the curvature of `A`, and `k = 0` is allowed.
-4. **Corollary 2.2.** The paper uses that the `L²` norm of a section of `𝒪(k)` with the Fubini–Study metric is the norm of the polynomial on the sphere. In Lean the volume of `ℂP^{m-1}` is compared with the image of the measure of the sphere by the invariance under the unitary group. For `m = 1` the corollary is trivial.
+3. **Theorem 2.1.** The facts on Fekete points and on Bergman kernels are quoted from [3, 9]. They are proved in the vendored project `FeketeManifolds`, the formalization of [9]. The metric of `M` need not be Kähler nor related to the curvature of `A`, and `k = 0` is allowed. `M` is connected and of positive dimension, which the paper does not say.
+4. **Corollary 2.2.** The constant `C_ε` depends on `m` and `ε`, not on `k`; the printed sentence can be read in another way. The paper uses that the `L²` norm of a section of `𝒪(k)` with the Fubini–Study metric is the norm of the polynomial on the sphere, which holds up to a constant that depends on the normalization of the volume. In Lean the volume of `ℂP^{m-1}` is compared with the image of the measure of the sphere by the invariance under the unitary group. For `m = 1` the corollary is trivial.
 
 ## 3. Simplifications
 

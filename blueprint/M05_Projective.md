@@ -16,9 +16,17 @@ cocycle relation `s_i = g_ij^k s_j`. Conversely `P ↦ (P(v)/v_i^k)_i`, `0` outs
 inner integral does not depend on `x`: `x = hx₀` and `γ` is right invariant (compact groups are unimodular). So `∫f dν = ν(1)·c(f) = ∫f dν'`; finite measures with the same integrals of continuous functions are equal (`MeasureTheory.ext_of_forall_integral_eq_of_IsFiniteMeasure`). `G` can be `Matrix.unitaryGroup (Fin (n+1)) ℂ`.
 **`exists_metric`.** `Φ : ℂℙⁿ → W = EuclideanSpace ℂ (Fin (n+1) × Fin (n+1))`, `Φ([v])_{ab} = v_a conj(v_b)/‖v‖²` (`hermitianProjector`), `W` with its real scalar product. Smooth (`contMDiffOn_of_mk` on each `U_i`), injective (`hermitianProjector_injective`). Immersion: near `x ∈ U_i`, `v_j/v_i = Φ_{ji}/Φ_{ii}` (`affineChart_eq_hermitianProjector_div`), so the chart is a smooth
 function of `Φ`: the differential of `Φ` is injective. (Model: `isImmersion_projector` in the real case.) `g = inducedRiemannianMetric Φ`. Its volume `V` satisfies `Φ_*V = μHE[2n]` restricted to `range Φ` (`map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_inner_mfderiv`); `FM.IsVolume` is the Riemannian volume (`FeketeManifolds/Geometry/Volume.lean`, `isVolume_iff` is
-private there: use `existsUnique_isVolume` or copy with provenance). For `U` unitary, `A ↦ UAU*` is a linear isometry of `W` that preserves `range Φ` and `Φ(Ux) = UΦ(x)U*`: `V` is invariant. The image of the surface measure is invariant because linear isometries preserve `volume` and `toSphere` is defined by cones (`Measure.toSphere_apply'`). `V` is finite and not `0`:
+private there: see the corrections at the end). For `U` unitary, `A ↦ UAU*` is a linear isometry of `W` that preserves `range Φ` and `Φ(Ux) = UΦ(x)U*`: `V` is invariant. The image of the surface measure is invariant because linear isometries preserve `volume` and `toSphere` is defined by cones (`Measure.toSphere_apply'`). `V` is finite and not `0`:
 `c = V(ℂℙⁿ) > 0`, and `eq_of_unitary_invariant`.
 ## Main.lean
 **`corollary2_2`.** `m = n+1`. If `n = 0`: the space is spanned by `z^k`, `|z^k| = 1` on the sphere, one polynomial, dimension `1`; with total mass `1` it is orthonormal. If `n ≥ 1`: metric of `exists_metric`, `theorem2_1` for `hyperplaneBundle n`, `P_i = e(s_i)` (`exists_polyEquiv`), and `c∫P_i conj(P_j)dσ = ∫val(s_i)conj(val(s_j))dV = δ_ij` (`val_mul_conj_val`, `integral_map`). So `√c P_i` are
 orthonormal for `sphereMeasure`, bounded by `√c C`. `|P_i(v)| = |val s_i [v]|` on the sphere. Dimensions agree by `e`.
 Total mass: `H²(𝔹_m)` has the normalized measure; another constant multiple of the surface measure only changes the constant.
+## Corrections and simplifications after the review (rv3)
+* `exists_metric`: `import all FeketeManifolds.Geometry.Volume`, the distance `MetricSpace.ofRiemannianMetric` on `CPn n`, and `FM.isVolume_iff.2 rfl`.
+* `corollary2_2`: `integral_map` needs the measurability of `val s_i · conj(val s_j)`: `hopf` is a quotient map (continuous, closed, surjective) and the composition is `P_i conj(P_j)`, continuous. Add `continuous_hopf`, `surjective_hopf`, `isQuotientMap_hopf`.
+* `exists_polyEquiv`: the converse family is `0` outside `U_i` with an explicit `if` (for `k = 0`, `P/0^0 = P`). Shorter: `Projectivization.holomorphicTwistSectionsEquiv`.
+* `eq_of_unitary_invariant`: Fubini on `U(n+1) × ℂℙⁿ` (`Measure.prod_apply`, `prod_apply_symm`), without integrals of continuous functions.
+* The isometry `A ↦ UAU*` is the action of `U ⊗ₖ Ū`. Invariance of the surface measure: `LinearIsometryEquiv.map_toSphere`.
+* Curvature: compute `fderiv (fderiv (log(1+‖z‖²)))` directly.
+* Complete drafts of all the proofs: `scratch/rv3_{b,d,e,f,g}.lean` (local).
