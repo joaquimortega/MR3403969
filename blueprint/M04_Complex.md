@@ -18,3 +18,11 @@ NOTEBOOK: the metric of `M` need not be Kähler, nor related to the curvature of
 * `exists_finrank_level_ratio`: with `b = ∫β`, `C' = CV(X)`: `dim H_{k-d} ≥ (k-d)^n(b - C'/√(k-d)) ≥ (1-δ)^nk^n(b - C'/√((1-δ)k))` if the bracket is `≥ 0`, and `dim H_k ≤ k^n(b + C'/√k)`. First `δ` with `(1-δ)^n > 1-η`, then `k₀`.
 * Exponents: `N = ((2n+1 : ℕ) : ℝ)`, `Real.rpow_natCast`. `exists_isSeparatedAt` gives the separation at level `k-d`; level `k` as in the proof of `isInterpolationFor_fekete`.
 * The distance is `TauCeti.MetricSpace.ofRiemannianMetric` (`TauCeti.Geometry.Manifold.Riemannian.Distance`).
+
+## Implementation notes
+Differences between the final proof and the text above.
+* `exists_sum_decay_le`: points counted in dyadic shells, no integrals, `δ ≤ 1` not needed, balls of radius `δ/(2√k)` (`exists_card_le_of_isSeparatedAt`, `sum_one_div_pow_le_of_card_le`).
+* `exists_finrank_level_ratio`: `δ = η/(2(n+1))` and Bernoulli; the integrated asymptotics is `exists_abs_finrank_sub_le`.
+* Lower Riesz bound: the pointwise inequality `‖s‖‖f‖ ≤ ‖s‖²/(2C) + C‖f‖²/2` in the place of Cauchy–Schwarz (`inv_mul_sum_le_integral_of_interpolation`).
+* `k^n ≲ r` is derived from `r ≥ dim H_k/2`.
+* The large `k` are `exists_bounded_orthonormal_of_isFeketeSet`; the Gram decay and the size of `b_j` are `norm_gramMatrix_normalized_kernel_le`, `norm_normalized_kernel_le`.

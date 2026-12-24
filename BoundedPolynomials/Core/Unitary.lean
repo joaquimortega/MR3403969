@@ -10,8 +10,10 @@ public import BoundedPolynomials.Defs
 /-!
 # Unitary matrices with small entries
 
-The matrix `(n^{-1/2} ζ^{jk})`, `ζ = e^{2πi/n}`, of the paper, and its real variant
-`n^{-1/2} (cos(2πjk/n) + sin(2πjk/n))`, which gives real valued orthonormal functions.
+The matrix `(n^{-1/2} ζ^{jk})`, `ζ = e^{2πi/n}`, used by J. Marzo, J. Ortega-Cerdà in *Uniformly
+bounded orthonormal polynomials on the sphere* (p. 890), and its real variant
+`n^{-1/2} (cos(2πjk/n) + sin(2πjk/n))`, which gives real valued orthonormal functions. Unitarity
+follows from the sums of the powers of the roots of unity.
 
 ## Implementation notes
 SIMPLIFICATION/NOTEBOOK: with `hartleyMatrix` in the place of `(ζ^{jk})` the orthonormal functions
@@ -38,9 +40,7 @@ private theorem sum_fin_pow_of_pow_eq_one {n : ℕ} {ω : ℂ} (h : ω ^ n = 1) 
   rw [Fin.sum_univ_eq_sum_range (fun l ↦ ω ^ l)]
   split_ifs with h1
   · simp [h1]
-  · have := geom_sum_mul ω n
-    rw [h, sub_self] at this
-    exact (mul_eq_zero.1 this).resolve_right (sub_ne_zero.2 h1)
+  · rw [geom_sum_eq h1, h, sub_self, zero_div]
 
 private theorem norm_zeta (n : ℕ) : ‖Complex.exp (2 * Real.pi * Complex.I / n)‖ = 1 := by
   rw [show (2 * Real.pi * Complex.I / n : ℂ) = ((2 * Real.pi / n : ℝ) : ℂ) * Complex.I by
@@ -75,6 +75,7 @@ private theorem sum_zeta_pow_div {n : ℕ} (j k : Fin n) :
   rw [sum_fin_pow_of_pow_eq_one (by rw [div_pow, zeta_pow_pow, zeta_pow_pow, div_one])]
   simp only [zeta_pow_div_eq_one_iff]
 
+/-- The matrix `fourierMatrix n` is unitary. -/
 theorem fourierMatrix_mul_conjTranspose (n : ℕ) : fourierMatrix n * (fourierMatrix n)ᴴ = 1 := by
   ext j k
   have hn : (n : ℂ) ≠ 0 := by exact_mod_cast j.pos.ne'
@@ -92,10 +93,12 @@ theorem fourierMatrix_mul_conjTranspose (n : ℕ) : fourierMatrix n * (fourierMa
     Matrix.one_apply]
   split_ifs <;> simp [hn]
 
+/-- The entries of `fourierMatrix n` have modulus `n^{-1/2}`. -/
 theorem norm_fourierMatrix (n : ℕ) (j k : Fin n) : ‖fourierMatrix n j k‖ = 1 / √n := by
   simp only [fourierMatrix, Matrix.of_apply, norm_div, norm_pow, norm_zeta, one_pow,
     Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
+/-- The matrix `hartleyMatrix n` is orthogonal. -/
 theorem hartleyMatrix_mul_conjTranspose (n : ℕ) : hartleyMatrix n * (hartleyMatrix n)ᴴ = 1 := by
   ext j k
   have hn : (n : ℝ) ≠ 0 := by exact_mod_cast j.pos.ne'
@@ -125,6 +128,7 @@ theorem hartleyMatrix_mul_conjTranspose (n : ℕ) : hartleyMatrix n * (hartleyMa
   rw [hζ, sum_zeta_pow_div, sum_fin_pow_of_pow_eq_one (zeta_pow_pow n _), Matrix.one_apply]
   split_ifs <;> simp [hn]
 
+/-- The entries of `hartleyMatrix n` are at most `2 n^{-1/2}`. -/
 theorem norm_hartleyMatrix_le (n : ℕ) (j k : Fin n) : ‖hartleyMatrix n j k‖ ≤ 2 / √n := by
   simp only [hartleyMatrix, Matrix.of_apply, norm_div,
     Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_eq_abs]

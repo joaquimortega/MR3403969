@@ -10,9 +10,11 @@ public import BoundedPolynomials.Defs
 /-!
 # Matrices with polynomial off-diagonal decay
 
-The weighted estimates behind Jaffard's theorem: the product of two matrices with decay
-`(1 + d)^{-α}`, the Schur bounds, and the improved bound for the square of a matrix. See
-`blueprint/M01_Jaffard.md`.
+The estimates behind Theorem 2.12 (Jaffard) of J. Marzo, J. Ortega-Cerdà, *Uniformly bounded
+orthonormal polynomials on the sphere*, for the matrices of the operators of `ℓ²(X)` with decay
+`(1 + d)^{-α}`: the Schur test in `ℓᵖ`, the decay of a product, the improved bound for a square,
+obtained by cutting the rows at a suitable distance, and, by iterating it, the geometric decay of
+the powers of a matrix of norm `< 1`. See `blueprint/M01_Jaffard.md`.
 
 ## Implementation notes
 
@@ -34,6 +36,20 @@ universe u
 
 variable {𝕜 : Type*} [RCLike 𝕜] {X : Type u}
 
+/-- `entry` with any decidability instance on the index type. -/
+theorem entry_eq [DecidableEq X] (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) :
+    entry A s t = (A (lp.single 2 t (1 : 𝕜)) : X → 𝕜) s := by
+  obtain rfl : ‹DecidableEq X› = fun a b ↦ Classical.propDecidable (a = b) :=
+    Subsingleton.elim _ _
+  rfl
+
+/-- The image of a multiple of a basis vector, in terms of the entries. -/
+theorem apply_single_apply [DecidableEq X] (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) (c : 𝕜) :
+    (A (lp.single 2 t c) : X → 𝕜) s = entry A s t * c := by
+  have h : (lp.single 2 t c : ℓ²(X, 𝕜)) = c • lp.single 2 t 1 := by
+    rw [← lp.single_smul, smul_eq_mul, mul_one]
+  rw [h, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_comm, entry_eq]
+
 /-- The entries of a product. -/
 theorem hasSum_entry_mul (A B : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) :
     HasSum (fun u ↦ entry A s u * entry B u t) (entry (A * B) s t) := by
@@ -41,25 +57,31 @@ theorem hasSum_entry_mul (A B : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t :
   have h := lp.hasSum_single (E := fun _ : X ↦ 𝕜) (p := 2) ENNReal.ofNat_ne_top
     (B (lp.single 2 t (1 : 𝕜)))
   have h' := h.mapL ((lp.evalCLM 𝕜 (fun _ : X ↦ 𝕜) 2 s).comp A)
+  rw [entry_eq (A * B)]
   refine h'.congr_fun fun u ↦ ?_
-  have hu : (lp.single 2 u (entry B u t) : ℓ²(X, 𝕜)) = entry B u t • lp.single 2 u 1 := by
-    rw [← lp.single_smul, smul_eq_mul, mul_one]
-  change entry A s u * entry B u t = (A (lp.single 2 u (entry B u t)) : X → 𝕜) s
-  rw [hu, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_comm]
-  rfl
+  rw [entry_eq B]
+  exact (apply_single_apply A s u _).symm
 
 /-- An operator is determined by its entries. -/
 theorem ext_entry {A B : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)} (h : ∀ s t, entry A s t = entry B s t) :
     A = B := by
   classical
-  have he : ∀ t, A (lp.single 2 t (1 : 𝕜)) = B (lp.single 2 t (1 : 𝕜)) := fun t ↦
-    lp.ext (funext fun s ↦ h s t)
-  refine ContinuousLinearMap.ext fun f ↦ ?_
-  have hf := lp.hasSum_single (E := fun _ : X ↦ 𝕜) (p := 2) ENNReal.ofNat_ne_top f
-  refine (hf.mapL A).unique ((hf.mapL B).congr_fun fun t ↦ ?_)
-  have ht : (lp.single 2 t (f t) : ℓ²(X, 𝕜)) = f t • lp.single 2 t 1 := by
-    rw [← lp.single_smul, smul_eq_mul, mul_one]
-  rw [ht, map_smul, map_smul, he t]
+  refine lp.ext_continuousLinearMap ENNReal.ofNat_ne_top fun t ↦
+    ContinuousLinearMap.ext_ring (lp.ext (funext fun s ↦ ?_))
+  simpa only [ContinuousLinearMap.comp_apply, lp.singleContinuousLinearMap_apply, entry_eq]
+    using h s t
+
+/-- The entries of the adjoint. -/
+theorem entry_star (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) :
+    entry (star A) s t = conj (entry A t s) := by
+  classical
+  have h : inner 𝕜 (lp.single 2 s (1 : 𝕜)) (ContinuousLinearMap.adjoint A (lp.single 2 t (1 : 𝕜)))
+      = inner 𝕜 (A (lp.single 2 s (1 : 𝕜))) (lp.single 2 t (1 : 𝕜)) :=
+    ContinuousLinearMap.adjoint_inner_right _ _ _
+  rw [lp.inner_single_left, lp.inner_single_right] at h
+  simp only [RCLike.inner_apply, map_one, mul_one, one_mul] at h
+  rw [ContinuousLinearMap.star_eq_adjoint, entry_eq, entry_eq]
+  exact h
 
 /-- The rows and the columns of a bounded operator are in `ℓ²`. -/
 theorem sum_norm_entry_sq_le (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s : X) (F : Finset X) :
@@ -75,26 +97,17 @@ theorem sum_norm_entry_sq_le (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s :
     refine (T.le_opNorm _).trans_eq ?_
     rw [lp.norm_single (by norm_num), norm_one, mul_one]
   refine ⟨?_, col A⟩
-  have hadj : ∀ t, ‖entry A s t‖ = ‖entry (ContinuousLinearMap.adjoint A) t s‖ := by
-    intro t
-    have h : inner 𝕜 (ContinuousLinearMap.adjoint A (lp.single 2 s (1 : 𝕜)))
-        (lp.single 2 t (1 : 𝕜)) = inner 𝕜 (lp.single 2 s (1 : 𝕜)) (A (lp.single 2 t (1 : 𝕜))) :=
-      ContinuousLinearMap.adjoint_inner_left _ _ _
-    rw [lp.inner_single_left, lp.inner_single_right] at h
-    simp only [RCLike.inner_apply, map_one, mul_one, one_mul] at h
-    change ‖(A (lp.single 2 t (1 : 𝕜)) : X → 𝕜) s‖ = _
-    rw [← h, RCLike.norm_conj]
-    rfl
+  have hadj : ∀ t, ‖entry A s t‖ = ‖entry (star A) t s‖ := fun t ↦ by
+    rw [entry_star, RCLike.norm_conj]
   simp_rw [hadj]
-  refine (col _).trans_eq ?_
-  rw [LinearIsometryEquiv.norm_map]
+  exact (col _).trans_eq (by rw [ContinuousLinearMap.star_eq_adjoint, LinearIsometryEquiv.norm_map])
 
 variable [PseudoMetricSpace X]
 
-
-/-- A bound for the finite row and column sums of a matrix with decay. -/
-private theorem sum_norm_le_of_decay {N α B C : ℝ} (hα : N ≤ α) (hC : 0 ≤ C)
-    (hX : DecaySummable X N B) {s : X} {a : X → ℝ} (ha : ∀ t, a t ≤ C / (1 + dist s t) ^ α)
+/-- The finite sums of a function bounded by `C (1 + d(s, ·))^{-α}` are at most `B C`, if `N ≤ α`
+and `DecaySummable X N B`: the row and column sums of a matrix with decay. -/
+theorem DecaySummable.sum_le_of_le_div {N α B C : ℝ} (hX : DecaySummable X N B) (hα : N ≤ α)
+    (hC : 0 ≤ C) {s : X} {a : X → ℝ} (ha : ∀ t, a t ≤ C / (1 + dist s t) ^ α)
     (F : Finset X) : ∑ t ∈ F, a t ≤ B * C := by
   have h : ∀ t ∈ F, a t ≤ C * (1 / (1 + dist s t) ^ N) := by
     intro t _
@@ -117,6 +130,31 @@ private theorem HasDecay.const_nonneg {k : X → X → 𝕜} {α C : ℝ} (hk : 
 private theorem DecaySummable.one_le {N B : ℝ} (hX : DecaySummable X N B) (s : X) : 1 ≤ B := by
   simpa using hX s {s}
 
+/-- Hölder's inequality for a series with weights of finite total mass at most `M`. -/
+private theorem rpow_tsum_mul_le {ι : Type*} {q M : ℝ} (hq : 1 ≤ q) (hM : 0 ≤ M) {a b : ι → ℝ}
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i) (haM : ∀ F : Finset ι, ∑ i ∈ F, a i ≤ M)
+    (hab : Summable fun i ↦ a i * b i ^ q) :
+    (∑' i, a i * b i) ^ q ≤ M ^ (q - 1) * ∑' i, a i * b i ^ q := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  have hterm : ∀ i, 0 ≤ a i * b i ^ q := fun i ↦ mul_nonneg (ha i) (Real.rpow_nonneg (hb i) _)
+  set R := M ^ (q - 1) * ∑' i, a i * b i ^ q with hR
+  have hR0 : 0 ≤ R := mul_nonneg (Real.rpow_nonneg hM _) (tsum_nonneg hterm)
+  have h : ∑' i, a i * b i ≤ R ^ q⁻¹ := by
+    refine Real.tsum_le_of_sum_le (fun i ↦ mul_nonneg (ha i) (hb i)) fun F ↦ ?_
+    refine (Real.inner_le_weight_mul_Lp_of_nonneg F hq a b ha hb).trans ?_
+    have he : M ^ (1 - q⁻¹) = (M ^ (q - 1)) ^ q⁻¹ := by
+      rw [← Real.rpow_mul hM]
+      congr 1
+      field_simp
+    rw [hR, Real.mul_rpow (Real.rpow_nonneg hM _) (tsum_nonneg hterm), ← he]
+    exact mul_le_mul (Real.rpow_le_rpow (Finset.sum_nonneg fun i _ ↦ ha i) (haM F)
+        (sub_nonneg.2 (inv_le_one_of_one_le₀ hq)))
+      (Real.rpow_le_rpow (Finset.sum_nonneg fun i _ ↦ hterm i)
+        (hab.sum_le_tsum F fun i _ ↦ hterm i) (inv_nonneg.2 hq0.le))
+      (Real.rpow_nonneg (Finset.sum_nonneg fun i _ ↦ hterm i) _) (Real.rpow_nonneg hM _)
+  have := Real.rpow_le_rpow (tsum_nonneg fun i ↦ mul_nonneg (ha i) (hb i)) h hq0.le
+  rwa [Real.rpow_inv_rpow hR0 hq0.ne'] at this
+
 /-- A matrix with decay is bounded in `ℓᵖ`, `1 ≤ p ≤ ∞`. -/
 theorem HasDecay.isLpBounded {N α B C : ℝ} (hα : N ≤ α) (hX : DecaySummable X N B)
     {k : X → X → 𝕜} (hk : HasDecay k α C) : IsLpBounded k (B * C) := by
@@ -129,9 +167,9 @@ theorem HasDecay.isLpBounded {N α B C : ℝ} (hα : N ≤ α) (hX : DecaySummab
   have hBC : 0 ≤ B * C := mul_nonneg hB hC
   have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one Fact.out).ne'
   have row : ∀ (s : X) (F : Finset X), ∑ t ∈ F, ‖k s t‖ ≤ B * C := fun s F ↦
-    sum_norm_le_of_decay hα hC hX (hk s) F
+    hX.sum_le_of_le_div hα hC (hk s) F
   have col : ∀ (t : X) (F : Finset X), ∑ s ∈ F, ‖k s t‖ ≤ B * C := fun t F ↦
-    sum_norm_le_of_decay (s := t) (a := fun s ↦ ‖k s t‖) hα hC hX
+    hX.sum_le_of_le_div hα hC (s := t) (a := fun s ↦ ‖k s t‖)
       (fun s ↦ by simpa only [dist_comm] using hk s t) F
   have rsum : ∀ s, Summable fun t ↦ ‖k s t‖ := fun s ↦
     summable_of_sum_le (fun _ ↦ norm_nonneg _) (row s)
@@ -168,26 +206,9 @@ theorem HasDecay.isLpBounded {N α B C : ℝ} (hα : N ≤ α) (hX : DecaySummab
       (fun t ↦ mul_le_mul_of_nonneg_right
         (by simpa using row s {t}) (by positivity))
       (fsum.mul_left (B * C))
-  have hb : ∀ s, ‖g s‖ ^ q ≤ (B * C) ^ (q - 1) * ∑' t, ‖k s t‖ * ‖f t‖ ^ q := by
-    intro s
-    set R := (B * C) ^ (q - 1) * ∑' t, ‖k s t‖ * ‖f t‖ ^ q with hR
-    have hR0 : 0 ≤ R := mul_nonneg (by positivity) (tsum_nonneg fun _ ↦ by positivity)
-    have h : ∑' t, ‖k s t‖ * ‖f t‖ ≤ R ^ q⁻¹ := by
-      refine Real.tsum_le_of_sum_le (fun _ ↦ by positivity) fun F ↦ ?_
-      refine (Real.inner_le_weight_mul_Lp_of_nonneg F hp1 (fun t ↦ ‖k s t‖) (fun t ↦ ‖f t‖)
-        (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _)).trans ?_
-      have he : (B * C) ^ (1 - q⁻¹) = ((B * C) ^ (q - 1)) ^ q⁻¹ := by
-        rw [← Real.rpow_mul hBC]
-        congr 1
-        field_simp
-      rw [hR, Real.mul_rpow (by positivity) (tsum_nonneg fun _ ↦ by positivity), ← he]
-      refine mul_le_mul (Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) (row s F)
-          (sub_nonneg.2 (inv_le_one_of_one_le₀ hp1)))
-        (Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity)
-          ((psum s).sum_le_tsum F fun _ _ ↦ by positivity) (by positivity))
-        (by positivity) (by positivity)
-    have := Real.rpow_le_rpow (norm_nonneg _) ((hgle s).trans h) hpr.le
-    rwa [Real.rpow_inv_rpow hR0 hpr.ne'] at this
+  have hb : ∀ s, ‖g s‖ ^ q ≤ (B * C) ^ (q - 1) * ∑' t, ‖k s t‖ * ‖f t‖ ^ q := fun s ↦
+    (Real.rpow_le_rpow (norm_nonneg _) (hgle s) hpr.le).trans
+      (rpow_tsum_mul_le hp1 hBC (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _) (row s) (psum s))
   have hF : ∀ F : Finset X, ∑ s ∈ F, ‖g s‖ ^ q ≤ (B * C * ‖f‖) ^ q := by
     intro F
     refine (Finset.sum_le_sum fun s _ ↦ hb s).trans ?_
@@ -232,7 +253,6 @@ theorem HasDecay.exists_clm {N α B C : ℝ} (hα : N ≤ α) (hB : 0 ≤ B) (hC
 private theorem rpow_one_add_dist_le {α : ℝ} (hα : 0 ≤ α) (s u t : X) :
     (1 + dist s t) ^ α ≤ 2 ^ α * ((1 + dist s u) ^ α + (1 + dist u t) ^ α) := by
   have ha : 0 ≤ 1 + dist s u := add_nonneg zero_le_one dist_nonneg
-  have : 0 ≤ 1 + dist u t := add_nonneg zero_le_one dist_nonneg
   have h : 1 + dist s t ≤ 2 * max (1 + dist s u) (1 + dist u t) := by
     have := dist_triangle s u t
     have := le_max_left (1 + dist s u) (1 + dist u t)
@@ -294,9 +314,9 @@ theorem hasDecay_mul {N α B C C' : ℝ} (hN : 0 < N) (hα : N ≤ α) (hX : Dec
   have hC : 0 ≤ C := hA.const_nonneg s
   have hC' : 0 ≤ C' := hA'.const_nonneg s
   have h := norm_entry_mul_le (hN.le.trans hα) hA hA' s t (P := B * C') (Q := B * C)
-    (fun F ↦ sum_norm_le_of_decay (s := t) (a := fun u ↦ ‖entry A' u t‖) hα hC' hX
+    (fun F ↦ hX.sum_le_of_le_div hα hC' (s := t) (a := fun u ↦ ‖entry A' u t‖)
       (fun u ↦ by simpa only [dist_comm] using hA' u t) F)
-    (fun F ↦ sum_norm_le_of_decay hα hC hX (hA s) F)
+    (fun F ↦ hX.sum_le_of_le_div hα hC (hA s) F)
   have e : (2 : ℝ) ^ α * (C * (B * C') + C' * (B * C)) = 2 ^ (α + 1) * B * C * C' := by
     rw [Real.rpow_add_one two_ne_zero]; ring
   rwa [e] at h
@@ -312,8 +332,6 @@ private theorem sum_le_of_sq_le_of_decay {N α B C ν : ℝ} (hN : 0 < N) (hα :
   set γ := N / (2 * α - N) with hγ
   have hCν : 0 < C / ν := div_pos hC hν
   have hτ0 : 0 < τ := Real.rpow_pos_of_pos hCν _
-  have : 2 * α - N ≠ 0 := by linarith
-  have : α - N / 2 ≠ 0 := by linarith
   have h4 : α * 2 - N ≠ 0 := by linarith
   have hw : ∀ t, 0 < 1 + dist s t := fun t ↦ add_pos_of_pos_of_nonneg one_pos dist_nonneg
   have near : ∑ t ∈ F with 1 + dist s t ≤ τ, a t ≤ √B * (ν * (C / ν) ^ γ) := by
@@ -484,6 +502,110 @@ theorem HasDecay.mono {k : X → X → 𝕜} {α C C' : ℝ} (hk : HasDecay k α
     HasDecay k α C' := fun s t ↦ (hk s t).trans <|
   div_le_div_of_nonneg_right h (Real.rpow_nonneg (add_nonneg zero_le_one dist_nonneg) _)
 
+/-- One of the powers `A^(2^k)` of a matrix with decay and norm at most `r < 1` has a decay
+constant at most `ε`, with `k` depending only on `N, α, B, C, r, ε`. -/
+private theorem exists_hasDecay_two_pow_le {N α : ℝ} (hN : 0 < N) (hα : N < α) (B : ℝ) {C r ε : ℝ}
+    (hC : 0 < C) (hr : 0 < r) (hr1 : r < 1) (hε : 0 < ε) :
+    ∃ (k : ℕ) (y : ℝ), 0 ≤ y ∧ y ≤ ε ∧ ∀ (X : Type u) [PseudoMetricSpace X],
+      DecaySummable X N B → ∀ A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜), ‖A‖ ≤ r →
+        HasDecay (entry A) α C → HasDecay (entry (A ^ 2 ^ k)) α y := by
+  obtain ⟨K, hK, hsq⟩ := exists_hasDecay_sq.{u} (𝕜 := 𝕜) hN hα B
+  set γ := N / (2 * α - N)
+  have h2 : 0 < 2 * α - N := by linarith
+  have hγ0 : 0 < γ := div_pos hN h2
+  have hγ1 : γ < 1 := (div_lt_one h2).2 (by linarith)
+  let y : ℕ → ℝ := Nat.rec C fun k yk ↦ K * yk ^ (1 + γ) * (r ^ 2 ^ k) ^ (1 - γ)
+  have hy : ∀ k, y (k + 1) = K * y k ^ (1 + γ) * (r ^ 2 ^ k) ^ (1 - γ) := fun _ ↦ rfl
+  have hypos : ∀ k, 0 < y k := by
+    intro k
+    induction k with
+    | zero => exact hC
+    | succ k ih =>
+      rw [hy]
+      exact mul_pos (mul_pos hK (Real.rpow_pos_of_pos ih _))
+        (Real.rpow_pos_of_pos (pow_pos hr _) _)
+  obtain ⟨k, hk⟩ : ∃ k, y k ≤ ε :=
+    ((tendsto_rec hK hγ0 hγ1 hr hr1 (hypos 0) hy).eventually_le_const hε).exists
+  refine ⟨k, y k, (hypos k).le, hk, fun X _ hX A hAr hA ↦ ?_⟩
+  have hsquares : ∀ j, HasDecay (entry (A ^ 2 ^ j)) α (y j) := by
+    intro j
+    induction j with
+    | zero => rw [pow_zero, pow_one]; exact hA
+    | succ j ih =>
+      have hn : ‖A ^ 2 ^ j‖ ≤ r ^ 2 ^ j :=
+        (norm_pow_le' A (by positivity)).trans (pow_le_pow_left₀ (norm_nonneg _) hAr _)
+      rw [pow_succ, pow_mul, pow_two, hy]
+      exact hsq X hX (A ^ 2 ^ j) (y j) (r ^ 2 ^ j) (hypos j) (pow_pos hr _) hn ih
+  exact hsquares k
+
+/-- `x ^ (n / M) ≤ 2 (2^{-1/M})^n` for `0 ≤ x ≤ 1 / 2`, with the integer division. -/
+private theorem pow_div_le_two_mul_pow {x : ℝ} (hx : 0 ≤ x) (hx2 : x ≤ 1 / 2) {M : ℕ} (hM : 0 < M)
+    (n : ℕ) : x ^ (n / M) ≤ 2 * (2 ^ (-(1 / M : ℝ))) ^ n := by
+  have hM' : (0 : ℝ) < M := Nat.cast_pos.2 hM
+  refine (pow_le_pow_left₀ hx hx2 _).trans ?_
+  set j := n / M
+  set i := n % M
+  have hn : M * j + i = n := Nat.div_add_mod n M
+  have hiM : i < M := Nat.mod_lt _ hM
+  have e : (2 ^ (-(1 / M : ℝ))) ^ n = (1 / 2 : ℝ) ^ j * 2 ^ (-(i / M : ℝ)) := by
+    rw [← Real.rpow_mul_natCast zero_le_two, one_div_pow, one_div (2 ^ j : ℝ),
+      ← Real.rpow_natCast 2 j, ← Real.rpow_neg zero_le_two, ← Real.rpow_add two_pos]
+    congr 1
+    rw [← hn]
+    push_cast
+    field_simp
+    ring
+  have h12 : (1 / 2 : ℝ) ≤ 2 ^ (-(i / M : ℝ)) := by
+    rw [one_div, ← Real.rpow_neg_one]
+    refine Real.rpow_le_rpow_of_exponent_le one_le_two (neg_le_neg ?_)
+    exact (div_le_one hM').2 (by exact_mod_cast hiM.le)
+  rw [e]
+  have := mul_le_mul_of_nonneg_left h12 (pow_nonneg (show (0 : ℝ) ≤ 1 / 2 by norm_num) j)
+  linarith
+
+/-- If `A` has decay `C` and `A^M` has decay `y` with `D y ≤ 1 / 2`, where `D` is the constant of
+`hasDecay_mul`, then the powers of `A` decay geometrically. -/
+private theorem hasDecay_pow_of_pow {N α B C y D : ℝ} (hN : 0 < N) (hα : N ≤ α)
+    (hX : DecaySummable X N B) (hD : 2 ^ (α + 1) * B ≤ D) (hD1 : 1 ≤ D) (hC : 1 ≤ C) (hy : 0 ≤ y)
+    (hDy : D * y ≤ 1 / 2) {A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)} (hA : HasDecay (entry A) α C) {M : ℕ}
+    (hM : 0 < M) (hAM : HasDecay (entry (A ^ M)) α y) (n : ℕ) :
+    HasDecay (entry (A ^ n)) α (2 * D * (D * C) ^ M * (2 ^ (-(1 / M : ℝ))) ^ n) := by
+  have hD0 : 0 < D := zero_lt_one.trans_le hD1
+  have hC0 : 0 ≤ C := zero_le_one.trans hC
+  have hDC : 1 ≤ D * C := one_le_mul_of_one_le_of_one_le hD1 hC
+  have hmul : ∀ (S T : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (a b : ℝ), 0 ≤ a → 0 ≤ b →
+      HasDecay (entry S) α a → HasDecay (entry T) α b →
+        HasDecay (entry (S * T)) α (D * a * b) := fun S T a b ha hb hS hT ↦
+    (hasDecay_mul hN hα hX hS hT).mono (by gcongr)
+  have hbig : ∀ j, HasDecay (entry (A ^ (M * j))) α ((D * y) ^ j) := by
+    intro j
+    induction j with
+    | zero => simpa only [mul_zero, pow_zero] using hasDecay_one (𝕜 := 𝕜) (X := X) α
+    | succ j ih =>
+      rw [Nat.mul_succ, pow_add]
+      refine (hmul _ _ _ _ (pow_nonneg (mul_nonneg hD0.le hy) _) hy ih hAM).mono ?_
+      rw [pow_succ]
+      exact le_of_eq (by ring)
+  have hsmall : ∀ i, HasDecay (entry (A ^ i)) α ((D * C) ^ i) := by
+    intro i
+    induction i with
+    | zero => simpa only [pow_zero] using hasDecay_one (𝕜 := 𝕜) (X := X) α
+    | succ i ih =>
+      rw [pow_succ A]
+      refine (hmul _ _ _ _ (by positivity) hC0 ih hA).mono ?_
+      rw [pow_succ]
+      exact le_of_eq (by ring)
+  have h := hmul _ _ _ _ (pow_nonneg (mul_nonneg hD0.le hy) _) (by positivity) (hbig (n / M))
+    (hsmall (n % M))
+  rw [← pow_add, Nat.div_add_mod n M] at h
+  refine h.mono ?_
+  calc D * (D * y) ^ (n / M) * (D * C) ^ (n % M)
+      ≤ D * (2 * (2 ^ (-(1 / M : ℝ))) ^ n) * (D * C) ^ M :=
+        mul_le_mul (mul_le_mul_of_nonneg_left
+          (pow_div_le_two_mul_pow (mul_nonneg hD0.le hy) hDy hM n) hD0.le)
+          (pow_le_pow_right₀ hDC (Nat.mod_lt _ hM).le) (by positivity) (by positivity)
+    _ = 2 * D * (D * C) ^ M * (2 ^ (-(1 / M : ℝ))) ^ n := by ring
+
 /-- The powers of a matrix with decay and norm at most `r < 1` decay geometrically, with constants
 that depend only on `N, α, B, C, r`. -/
 theorem exists_hasDecay_pow {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C : ℝ) {r : ℝ} (hr : r < 1) :
@@ -493,111 +615,23 @@ theorem exists_hasDecay_pow {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C : ℝ)
   set B' := max B 1
   set C' := max C 1
   set r' := max r (1 / 2)
-  have : 0 ≤ B' := zero_le_one.trans (le_max_right _ _)
+  set D := 2 ^ (α + 1) * B' + 1
   have hC'1 : 1 ≤ C' := le_max_right _ _
   have hr'0 : 0 < r' := lt_of_lt_of_le (by norm_num) (le_max_right _ _)
-  have hr'1 : r' < 1 := max_lt hr (by norm_num)
-  obtain ⟨K, hK, hsq⟩ := exists_hasDecay_sq.{u} (𝕜 := 𝕜) hN hα B'
-  set γ := N / (2 * α - N)
-  have h2 : 0 < 2 * α - N := by linarith
-  have hγ0 : 0 < γ := div_pos hN h2
-  have hγ1 : γ < 1 := (div_lt_one h2).2 (by linarith)
-  let y : ℕ → ℝ := Nat.rec C' fun k yk ↦ K * yk ^ (1 + γ) * (r' ^ 2 ^ k) ^ (1 - γ)
-  have hy : ∀ k, y (k + 1) = K * y k ^ (1 + γ) * (r' ^ 2 ^ k) ^ (1 - γ) := fun _ ↦ rfl
-  have hypos : ∀ k, 0 < y k := by
-    intro k
-    induction k with
-    | zero => exact zero_lt_one.trans_le hC'1
-    | succ k ih =>
-      rw [hy]
-      exact mul_pos (mul_pos hK (Real.rpow_pos_of_pos ih _))
-        (Real.rpow_pos_of_pos (pow_pos hr'0 _) _)
-  set D := 2 ^ (α + 1) * B' + 1
   have hD1 : 1 ≤ D := le_add_of_nonneg_left (by positivity)
   have hD0 : 0 < D := zero_lt_one.trans_le hD1
-  obtain ⟨k, hk⟩ : ∃ k, y k ≤ 1 / (2 * D) :=
-    ((tendsto_rec hK hγ0 hγ1 hr'0 hr'1 (hypos 0) hy).eventually_le_const
-      (by positivity)).exists
-  have hDy : D * y k ≤ 1 / 2 := by
-    refine (mul_le_mul_of_nonneg_left hk hD0.le).trans_eq ?_
-    field_simp
-  set M := 2 ^ k
-  have hM0 : 0 < M := by positivity
-  have hM' : (0 : ℝ) < M := Nat.cast_pos.2 hM0
-  set K1 := (D * C') ^ M
-  have hDC : 1 ≤ D * C' := one_le_mul_of_one_le_of_one_le hD1 hC'1
-  set q : ℝ := 2 ^ (-(1 / M : ℝ)) with hq
-  have hq0 : 0 < q := Real.rpow_pos_of_pos two_pos _
-  have hq1 : q < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos (by positivity))
-  refine ⟨2 * D * K1, q, by positivity, hq0, hq1, ?_⟩
-  intro X _ hX A hAr hA n
+  obtain ⟨k, y, hy0, hy, hsq⟩ := exists_hasDecay_two_pow_le.{u} (𝕜 := 𝕜) hN hα B'
+    (C := C') (r := r') (ε := 1 / (2 * D)) (zero_lt_one.trans_le hC'1) hr'0
+    (max_lt hr (by norm_num)) (by positivity)
+  have hDy : D * y ≤ 1 / 2 := (mul_le_mul_of_nonneg_left hy hD0.le).trans_eq (by field_simp)
+  have hM : 0 < 2 ^ k := by positivity
+  refine ⟨2 * D * (D * C') ^ 2 ^ k, 2 ^ (-(1 / (2 ^ k : ℕ) : ℝ)), by positivity,
+    Real.rpow_pos_of_pos two_pos _,
+    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos (by positivity)),
+    fun X _ hX A hAr hA n ↦ ?_⟩
   have hX' : DecaySummable X N B' := fun x F ↦ (hX x F).trans (le_max_left _ _)
-  have hAr' : ‖A‖ ≤ r' := hAr.trans (le_max_left _ _)
-  have hmul : ∀ (S T : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (a b : ℝ), 0 ≤ a → 0 ≤ b →
-      HasDecay (entry S) α a → HasDecay (entry T) α b →
-        HasDecay (entry (S * T)) α (D * a * b) := by
-    intro S T a b ha hb hS hT
-    refine (hasDecay_mul hN hα.le hX' hS hT).mono ?_
-    gcongr
-    exact le_add_of_nonneg_right zero_le_one
   have hA' : HasDecay (entry A) α C' := hA.mono (le_max_left _ _)
-  have hsquares : ∀ j, HasDecay (entry (A ^ 2 ^ j)) α (y j) := by
-    intro j
-    induction j with
-    | zero => rw [pow_zero, pow_one]; exact hA'
-    | succ j ih =>
-      have hn : ‖A ^ 2 ^ j‖ ≤ r' ^ 2 ^ j :=
-        (norm_pow_le' A (by positivity)).trans (pow_le_pow_left₀ (norm_nonneg _) hAr' _)
-      rw [pow_succ, pow_mul, pow_two, hy]
-      exact hsq X hX' (A ^ 2 ^ j) (y j) (r' ^ 2 ^ j) (hypos j) (pow_pos hr'0 _) hn ih
-  have hbig : ∀ j, HasDecay (entry (A ^ (M * j))) α ((D * y k) ^ j) := by
-    intro j
-    induction j with
-    | zero => simpa only [mul_zero, pow_zero] using hasDecay_one (𝕜 := 𝕜) (X := X) α
-    | succ j ih =>
-      have hDyk : 0 ≤ D * y k := (mul_pos hD0 (hypos k)).le
-      rw [Nat.mul_succ, pow_add]
-      refine (hmul _ _ _ _ (pow_nonneg hDyk _) (hypos k).le ih (hsquares k)).mono ?_
-      rw [pow_succ]
-      exact le_of_eq (by ring)
-  have hsmall : ∀ i, HasDecay (entry (A ^ i)) α ((D * C') ^ i) := by
-    intro i
-    induction i with
-    | zero => simpa only [pow_zero] using hasDecay_one (𝕜 := 𝕜) (X := X) α
-    | succ i ih =>
-      rw [pow_succ A]
-      refine (hmul _ _ _ _ (by positivity) (zero_le_one.trans hC'1) ih hA').mono ?_
-      rw [pow_succ]
-      exact le_of_eq (by ring)
-  set j := n / M
-  set i := n % M
-  have hn : M * j + i = n := Nat.div_add_mod n M
-  have hiM : i < M := Nat.mod_lt _ hM0
-  have h2j : (D * y k) ^ j ≤ 2 * q ^ n := by
-    refine (pow_le_pow_left₀ (mul_pos hD0 (hypos k)).le hDy j).trans ?_
-    have e : q ^ n = (1 / 2) ^ j * 2 ^ (-(i / M : ℝ)) := by
-      rw [hq, ← Real.rpow_mul_natCast zero_le_two, one_div_pow, one_div (2 ^ j : ℝ),
-        ← Real.rpow_natCast 2 j, ← Real.rpow_neg zero_le_two, ← Real.rpow_add two_pos]
-      congr 1
-      rw [← hn]
-      push_cast
-      field_simp
-      ring
-    have h12 : (1 / 2 : ℝ) ≤ 2 ^ (-(i / M : ℝ)) := by
-      rw [one_div, ← Real.rpow_neg_one]
-      refine Real.rpow_le_rpow_of_exponent_le one_le_two (neg_le_neg ?_)
-      exact (div_le_one hM').2 (by exact_mod_cast hiM.le)
-    rw [e]
-    have := mul_le_mul_of_nonneg_left h12 (pow_nonneg (show (0 : ℝ) ≤ 1 / 2 by norm_num) j)
-    linarith
-  have h := hmul _ _ _ _ (pow_nonneg (mul_pos hD0 (hypos k)).le _) (by positivity) (hbig j)
-    (hsmall i)
-  rw [← pow_add, hn] at h
-  refine h.mono ?_
-  calc D * (D * y k) ^ j * (D * C') ^ i ≤ D * (2 * q ^ n) * K1 :=
-        mul_le_mul (mul_le_mul_of_nonneg_left h2j hD0.le) (pow_le_pow_right₀ hDC hiM.le)
-          (by positivity) (by positivity)
-    _ = 2 * D * K1 * q ^ n := by ring
+  exact hasDecay_pow_of_pow hN hα.le hX' (le_add_of_nonneg_right zero_le_one) hD1 hC'1 hy0 hDy hA'
+    hM (hsq X hX' A (hAr.trans (le_max_left _ _)) hA') n
 
 end UBP

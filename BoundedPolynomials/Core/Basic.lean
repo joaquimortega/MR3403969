@@ -11,9 +11,13 @@ public import BoundedPolynomials.Matrix.Jaffard
 /-!
 # From localized Riesz sequences to bounded orthonormal systems
 
-The last step of the paper (pp. 890–891): if the normalized kernels `b_j` are a Riesz sequence with
-a localized Gram matrix `Δ`, then the functions `s_i = ∑_j U_ij ∑_l (Δ^{-1/2})_jl b_l` are
-orthonormal and uniformly bounded.
+The last step of the proofs of J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal
+polynomials on the sphere* (pp. 890–891): if the normalized kernels `b_j` are a Riesz sequence with
+a localized Gram matrix `Δ`, then the functions `s_i = ∑_j U_ij ∑_l (Δ^{-1/2})_jl b_l`, with `U`
+unitary with small entries, are orthonormal and uniformly bounded (`exists_bounded_orthonormal`).
+Orthonormality is `V Δ V^H = 1` for `V = U Δ^{-1/2}`; the bound comes from the decay of `Δ^{-1/2}`
+(Theorem 2.12) and the size of the `b_l`. Also the equivalence between the Riesz inequalities and
+the two-sided bound of the Gram matrix (`isRiesz_iff_gramMatrix`).
 -/
 
 @[expose] public noncomputable section
@@ -27,18 +31,18 @@ universe v
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The quadratic form of the Gram matrix. -/
-theorem integral_norm_sum_sq {X ι : Type*} [Fintype ι] [MeasurableSpace X] {μ : Measure X}
-    {b : ι → X → 𝕜} (hb : ∀ i j, Integrable (fun x ↦ b i x * conj (b j x)) μ) (a : ι → 𝕜) :
-    ((∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ : ℝ) : 𝕜) = a ⬝ᵥ (gramMatrix μ b).mulVec (star a) := by
-  have h : ∀ x, ((‖∑ j, a j * b j x‖ ^ 2 : ℝ) : 𝕜) =
-      ∑ i, ∑ j, a i * conj (a j) * (b i x * conj (b j x)) := by
+/-- The inner product of two linear combinations in terms of the Gram matrix. -/
+theorem integral_sum_mul_conj_sum {X ι : Type*} [Fintype ι] [MeasurableSpace X] {μ : Measure X}
+    {b : ι → X → 𝕜} (hb : ∀ i j, Integrable (fun x ↦ b i x * conj (b j x)) μ) (a c : ι → 𝕜) :
+    ∫ x, (∑ j, a j * b j x) * conj (∑ j, c j * b j x) ∂μ =
+      a ⬝ᵥ (gramMatrix μ b).mulVec (star c) := by
+  have h : ∀ x, (∑ j, a j * b j x) * conj (∑ j, c j * b j x) =
+      ∑ i, ∑ j, a i * conj (c j) * (b i x * conj (b j x)) := by
     intro x
-    rw [RCLike.ofReal_pow, ← RCLike.mul_conj, map_sum, Finset.sum_mul_sum]
+    rw [map_sum, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     rw [map_mul]
     ring
-  rw [← integral_ofReal]
   simp only [h]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hb i j).const_mul _]
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
@@ -48,6 +52,13 @@ theorem integral_norm_sum_sq {X ι : Type*} [Fintype ι] [MeasurableSpace X] {μ
   rw [integral_const_mul]
   simp only [gramMatrix, Matrix.of_apply, Pi.star_apply, RCLike.star_def]
   ring
+
+/-- The quadratic form of the Gram matrix. -/
+theorem integral_norm_sum_sq {X ι : Type*} [Fintype ι] [MeasurableSpace X] {μ : Measure X}
+    {b : ι → X → 𝕜} (hb : ∀ i j, Integrable (fun x ↦ b i x * conj (b j x)) μ) (a : ι → 𝕜) :
+    ((∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ : ℝ) : 𝕜) = a ⬝ᵥ (gramMatrix μ b).mulVec (star a) := by
+  rw [← integral_sum_mul_conj_sum hb, ← integral_ofReal]
+  simp only [RCLike.ofReal_pow, RCLike.mul_conj]
 
 private theorem isHermitian_gramMatrix {X ι : Type*} [MeasurableSpace X] (μ : Measure X)
     (b : ι → X → 𝕜) : (gramMatrix μ b).IsHermitian := by
@@ -162,6 +173,40 @@ theorem isRiesz_iff_gramMatrix {X ι : Type*} [Fintype ι] [MeasurableSpace X] {
     exact ⟨fun h a ↦ h (WithLp.toLp 2 a), fun h x ↦ h x.ofLp⟩
   exact h1.trans (main.trans h2)
 
+/-- The functions `∑_j V_ij b_j` are orthonormal if `V G V^H = 1`, `G` the Gram matrix of `b`. -/
+private theorem isOrthonormal_sum_mul {X ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace X]
+    {μ : Measure X} {b : ι → X → 𝕜} (hb : ∀ i j, Integrable (fun x ↦ b i x * conj (b j x)) μ)
+    {V : Matrix ι ι 𝕜} (hV : V * gramMatrix μ b * Vᴴ = 1) :
+    IsOrthonormal μ fun i x ↦ ∑ j, V i j * b j x := by
+  intro i k
+  have h : (V * gramMatrix μ b * Vᴴ) i k = V i ⬝ᵥ (gramMatrix μ b).mulVec (star (V k)) :=
+    Matrix.mul_mul_apply _ _ _ _ _
+  rw [integral_sum_mul_conj_sum hb, ← h, hV, Matrix.one_apply]
+  congr
+
+/-- A bound for `∑_l (U T)_il f_l`: entries of `U` at most `a`, column sums of `T` at most `M`. -/
+private theorem norm_sum_mul_apply_le {ι : Type*} [Fintype ι] {U T : Matrix ι ι 𝕜} {f : ι → 𝕜}
+    {a M F : ℝ} (ha : 0 ≤ a) (hM : 0 ≤ M) (i : ι) (hU : ∀ j, ‖U i j‖ ≤ a)
+    (hT : ∀ l, ∑ j, ‖T j l‖ ≤ M) (hf : ∑ l, ‖f l‖ ≤ F) :
+    ‖∑ l, (U * T) i l * f l‖ ≤ a * M * F := by
+  have hUT : ∀ l, ‖(U * T) i l‖ ≤ a * M := by
+    intro l
+    rw [Matrix.mul_apply]
+    calc ‖∑ j, U i j * T j l‖ ≤ ∑ j, a * ‖T j l‖ := by
+          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+          rw [norm_mul]
+          exact mul_le_mul_of_nonneg_right (hU j) (norm_nonneg _)
+      _ ≤ a * M := by
+          rw [← Finset.mul_sum]
+          exact mul_le_mul_of_nonneg_left (hT l) ha
+  calc ‖∑ l, (U * T) i l * f l‖ ≤ ∑ l, a * M * ‖f l‖ := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_right (hUT l) (norm_nonneg _)
+    _ ≤ a * M * F := by
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_of_nonneg_left hf (mul_nonneg ha hM)
+
 /-- The bounded orthonormal system, with a constant that depends only on those of the
 hypotheses. The matrix `U` is unitary with entries at most `u / √n`. -/
 theorem exists_bounded_orthonormal {N α : ℝ} (hN : 0 < N) (hα : N < α) (A B u : ℝ) {c : ℝ}
@@ -203,7 +248,8 @@ theorem exists_bounded_orthonormal {N α : ℝ} (hN : 0 < N) (hα : N < α) (A B
     calc U * T * gramMatrix μ b * (T * Uᴴ) = U * (T * gramMatrix μ b * T) * Uᴴ := by
           simp only [Matrix.mul_assoc]
       _ = 1 := by rw [hTGT, Matrix.mul_one, hU]
-  refine ⟨fun i x ↦ ∑ j, V i j * b j x, fun i ↦ ?_, fun i k ↦ ?_, fun i x ↦ ?_⟩
+  refine ⟨fun i x ↦ ∑ j, V i j * b j x, fun i ↦ ?_, isOrthonormal_sum_mul hint hVG,
+    fun i x ↦ ?_⟩
   · change (fun x ↦ ∑ j, V i j * b j x) ∈ _
     have : (fun x ↦ ∑ j, V i j * b j x) = ∑ j, V i j • b j := by
       ext x
@@ -211,27 +257,6 @@ theorem exists_bounded_orthonormal {N α : ℝ} (hN : 0 < N) (hα : N < α) (A B
     rw [this]
     exact Submodule.sum_mem _ fun j _ ↦
       Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self j))
-  · have h : ∀ x, (∑ j, V i j * b j x) * conj (∑ l, V k l * b l x) =
-        ∑ j, ∑ l, V i j * conj (V k l) * (b j x * conj (b l x)) := by
-      intro x
-      rw [map_sum, Finset.sum_mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [map_mul]
-      ring
-    have h2 : ∫ x, (∑ j, V i j * b j x) * conj (∑ l, V k l * b l x) ∂μ =
-        (V * gramMatrix μ b * Vᴴ) i k := by
-      simp only [h]
-      rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun l _ ↦ (hint j l).const_mul _]
-      simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.sum_mul]
-      rw [Finset.sum_comm (f := fun l j ↦ V i j * gramMatrix μ b j l * star (V k l))]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [integral_finsetSum _ fun l _ ↦ (hint j l).const_mul _]
-      refine Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [integral_const_mul]
-      simp only [gramMatrix, Matrix.of_apply, RCLike.star_def]
-      ring
-    rw [h2, hVG, Matrix.one_apply]
-    congr
   · have hn : (0 : ℝ) < √n := Real.sqrt_pos.2 (by exact_mod_cast i.pos)
     have hpos : ∀ (y : X) (j : Fin n), 0 < 1 + ρ * dist y (z j) := fun y j ↦ by positivity
     have hu : 0 ≤ u := by
@@ -246,40 +271,15 @@ theorem exists_bounded_orthonormal {N α : ℝ} (hN : 0 < N) (hα : N < α) (A B
     have hK : 0 ≤ K₁ := by
       have := (norm_nonneg _).trans (hTdec i i)
       rwa [dist_self, add_zero, Real.one_rpow, div_one] at this
-    have hcol : ∀ l, ∑ j, ‖T j l‖ ≤ K₁ * B := by
-      intro l
-      refine le_trans (Finset.sum_le_sum fun j _ ↦ ?_) (le_trans (le_of_eq
-        (Finset.mul_sum Finset.univ (fun j ↦ 1 / (1 + ρ * dist (z l) (z j)) ^ N) K₁).symm)
-        (mul_le_mul_of_nonneg_left (hsum (z l)) hK))
-      refine (hTdec j l).trans ?_
-      change K₁ / (1 + ρ * dist (z j) (z l)) ^ α ≤ K₁ * (1 / (1 + ρ * dist (z l) (z j)) ^ N)
-      rw [dist_comm, mul_one_div]
-      refine div_le_div_of_nonneg_left hK (Real.rpow_pos_of_pos (hpos _ _) _) ?_
-      exact Real.rpow_le_rpow_of_exponent_le
-        (le_add_of_nonneg_right (mul_nonneg hρ dist_nonneg)) hα.le
-    have hVle : ∀ l, ‖V i l‖ ≤ u / √n * (K₁ * B) := by
-      intro l
-      rw [hV, Matrix.mul_apply]
-      calc ‖∑ j, U i j * T j l‖ ≤ ∑ j, u / √n * ‖T j l‖ := by
-            refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-            rw [norm_mul]
-            exact mul_le_mul_of_nonneg_right (hUle i j) (norm_nonneg _)
-        _ ≤ u / √n * (K₁ * B) := by
-            rw [← Finset.mul_sum]
-            exact mul_le_mul_of_nonneg_left (hcol l) (div_nonneg hu hn.le)
+    have hcol : ∀ l, ∑ j, ‖T j l‖ ≤ B * K₁ := fun l ↦
+      hX.sum_le_of_le_div hα.le hK (s := l) (a := fun j ↦ ‖T j l‖)
+        (fun j ↦ by simpa only [dist_comm] using hTdec j l) Finset.univ
     have hbsum : ∑ l, ‖b l x‖ ≤ A * √n * B := by
       refine le_trans (Finset.sum_le_sum fun l _ ↦ (hbd l x).trans_eq (mul_one_div _ _).symm) ?_
       rw [← Finset.mul_sum]
       exact mul_le_mul_of_nonneg_left (hsum x) (mul_nonneg hA hn.le)
-    calc ‖∑ l, V i l * b l x‖ ≤ ∑ l, u / √n * (K₁ * B) * ‖b l x‖ := by
-          refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
-          rw [norm_mul]
-          exact mul_le_mul_of_nonneg_right (hVle l) (norm_nonneg _)
-      _ ≤ u / √n * (K₁ * B) * (A * √n * B) := by
-          rw [← Finset.mul_sum]
-          exact mul_le_mul_of_nonneg_left hbsum
-            (mul_nonneg (div_nonneg hu hn.le) (mul_nonneg hK hB))
-      _ = u * K₁ * A * B ^ 2 := by
-          field_simp
+    refine (norm_sum_mul_apply_le (div_nonneg hu hn.le) (mul_nonneg hB hK) i (hUle i) hcol
+      hbsum).trans_eq ?_
+    field_simp
 
 end UBP

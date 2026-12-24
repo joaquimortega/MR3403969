@@ -13,9 +13,14 @@ public import TauCeti.RingTheory.Binomial
 /-!
 # Jaffard's theorem (Theorem 2.12)
 
-If a matrix with decay `(1 + d)^{-α}` is invertible in `ℓ²`, its inverse has the same decay, and so
-has the inverse square root if the matrix is positive. The constants depend also on the norm of
-the inverse; the printed statement omits this dependence (NOTEBOOK.md).
+Theorem 2.12 of J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the
+sphere*. If a matrix with decay `(1 + d)^{-α}` is invertible in `ℓ²`, its inverse has the same
+decay, and so has the inverse square root if the matrix is positive. The constants depend also on
+the norm of the inverse; the printed statement omits this dependence (NOTEBOOK.md).
+
+The inverse square root of a positive `A` with `‖A‖ ≤ b` is `b^{-1/2} ∑ c_n (1 - A / b)^n`, with
+`c_n = C(2n, n) / 4ⁿ`, and the powers of `1 - A / b` decay geometrically (`exists_hasDecay_pow`).
+The inverse of a general `A` is `(A⋆A)⁻¹ A⋆`.
 
 ## Implementation notes
 
@@ -28,7 +33,6 @@ the inverse; the printed statement omits this dependence (NOTEBOOK.md).
 
 @[expose] public noncomputable section
 
-open MeasureTheory
 open scoped ComplexConjugate lp ComplexOrder
 
 namespace UBP
@@ -60,25 +64,6 @@ section Aux
 
 variable {X : Type u}
 
-/-- `entry` with any decidability instance on the index type. -/
-private theorem entry_eq [DecidableEq X] (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) :
-    entry A s t = (A (lp.single 2 t (1 : 𝕜)) : X → 𝕜) s := by
-  obtain rfl : ‹DecidableEq X› = fun a b ↦ Classical.propDecidable (a = b) :=
-    Subsingleton.elim _ _
-  rfl
-
-/-- The entries of the adjoint. -/
-private theorem entry_star (A : ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) (s t : X) :
-    entry (star A) s t = conj (entry A t s) := by
-  classical
-  have h : inner 𝕜 (lp.single 2 s (1 : 𝕜)) (ContinuousLinearMap.adjoint A (lp.single 2 t (1 : 𝕜)))
-      = inner 𝕜 (A (lp.single 2 s (1 : 𝕜))) (lp.single 2 t (1 : 𝕜)) :=
-    ContinuousLinearMap.adjoint_inner_right _ _ _
-  rw [lp.inner_single_left, lp.inner_single_right] at h
-  simp only [RCLike.inner_apply, map_one, mul_one, one_mul] at h
-  rw [ContinuousLinearMap.star_eq_adjoint]
-  exact h
-
 /-- The entry `(s, t)` as a continuous linear functional of the operator. -/
 private def entryCLM (s t : X) : (ℓ²(X, 𝕜) →L[𝕜] ℓ²(X, 𝕜)) →L[𝕜] 𝕜 :=
   (lp.evalCLM 𝕜 (fun _ : X ↦ 𝕜) 2 s).comp
@@ -96,11 +81,7 @@ private theorem binomCoeff_nonneg (n : ℕ) : 0 ≤ binomCoeff n := by
 private theorem binomCoeff_le_one (n : ℕ) : binomCoeff n ≤ 1 := by
   unfold binomCoeff
   rw [div_le_one (by positivity)]
-  have h : n.centralBinom ≤ 4 ^ n := by
-    rw [Nat.centralBinom_eq_two_mul_choose]
-    refine (Nat.choose_le_two_pow _ _).trans_eq ?_
-    rw [pow_mul]; norm_num
-  exact_mod_cast h
+  exact_mod_cast Nat.centralBinom_le_four_pow n
 
 private theorem sum_binomCoeff_mul (n : ℕ) :
     ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n, binomCoeff p.1 * binomCoeff p.2 = 1 := by
@@ -288,12 +269,8 @@ theorem exists_hasDecay_invSqrt {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C κ
   have hAd' : HasDecay (entry A) α C' := hAd.mono (le_max_left _ _)
   have hAn : ‖A‖ ≤ B' * C' + 1 :=
     (norm_le_of_hasDecay hα.le hB'0 hC'0 hX' hAd').trans (le_add_of_nonneg_right zero_le_one)
-  have h2 : A * (T * T) = 1 := by
-    have := congrArg star h1
-    rwa [star_mul, star_mul, star_one, (show star A = A from hA.isSelfAdjoint),
-      (show star T = T from hT.isSelfAdjoint)] at this
   obtain ⟨T₀, hT₀, h₀, hd⟩ := hK X hX' A (T * T) hA hAd' h1 (hTT.trans (le_max_left _ _)) hAn
-  have : T = T₀ := (existsUnique_invSqrt hA h2 h1).unique ⟨hT, h1⟩ ⟨hT₀, h₀⟩
+  have : T = T₀ := (existsUnique_invSqrt hA h1).unique ⟨hT, h1⟩ ⟨hT₀, h₀⟩
   rwa [this]
 
 /-- **Theorem 2.12**, the inverse matrix. -/
@@ -369,7 +346,7 @@ theorem theorem2_12 {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C κ : ℝ) :
   have hd := hK₁ X hX A A' hAd h1 h2 hκ
   refine ⟨hd.mono ((le_max_left _ _).trans (le_max_left _ _)),
     lpb A' K₁ hd ((le_max_left _ _).trans (le_max_right _ _)), fun hA ↦ ?_⟩
-  obtain ⟨T, ⟨hT, hTA⟩, -⟩ := existsUnique_invSqrt hA h1 h2
+  obtain ⟨T, ⟨hT, hTA⟩, -⟩ := existsUnique_invSqrt hA h2
   have hTT : T * T = A' := left_inv_eq_right_inv hTA h1
   have hTd := hK₂ X hX A T hA hAd hT hTA (hTT ▸ hκ)
   exact ⟨T, hT, hTT, hTd.mono ((le_max_right _ _).trans (le_max_left _ _)),
@@ -387,7 +364,7 @@ theorem exists_matrix_invSqrt {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C : �
   set C' := max C 1
   have hB'0 : 0 ≤ B' := zero_le_one.trans (le_max_right _ _)
   have hC'0 : 0 ≤ C' := zero_le_one.trans (le_max_right _ _)
-  obtain ⟨K, hK⟩ := exists_hasDecay_invSqrt.{0} (𝕜 := 𝕜) hN hα B' C' (1 / c)
+  obtain ⟨K, hK⟩ := exists_hasDecay_invSqrt.{0} (𝕜 := 𝕜) hN hα B' C' c⁻¹
   refine ⟨K, fun n _ hX G hG hco hGd ↦ ?_⟩
   have hX' : DecaySummable (Fin n) N B' := fun x F ↦ (hX x F).trans (le_max_left _ _)
   have hGd' : HasDecay (fun i j ↦ G i j) α C' := hGd.mono (le_max_left _ _)
@@ -397,10 +374,8 @@ theorem exists_matrix_invSqrt {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C : �
     have hf := lp.hasSum_single (E := fun _ : Fin n ↦ 𝕜) (p := 2) ENNReal.ofNat_ne_top f
     have h := (hf.mapL A).mapL (lp.evalCLM 𝕜 (fun _ : Fin n ↦ 𝕜) 2 i)
     refine h.unique ((hasSum_fintype _).congr_fun fun j ↦ ?_) |>.trans rfl
-    have hj : (lp.single 2 j (f j) : ℓ²(Fin n, 𝕜)) = f j • lp.single 2 j 1 := by
-      rw [← lp.single_smul, smul_eq_mul, mul_one]
     change (A (lp.single 2 j (f j)) : Fin n → 𝕜) i = G i j * f j
-    rw [hj, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_comm, ← entry_eq, hAe i j]
+    rw [apply_single_apply, hAe]
   have hAs : star A = A := by
     refine ext_entry fun s t ↦ ?_
     rw [entry_star, hAe, hAe]
@@ -417,34 +392,8 @@ theorem exists_matrix_invSqrt {N α : ℝ} (hN : 0 < N) (hα : N < α) (B C : �
       rfl
     rw [hn, inner_re_symm, hi]
     exact hco _
-  have hApos : A.IsPositive := by
-    rw [ContinuousLinearMap.isPositive_def]
-    refine ⟨(show IsSelfAdjoint A from hAs).isSymmetric, fun f ↦ ?_⟩
-    rw [ContinuousLinearMap.reApplyInnerSelf_apply]
-    exact (mul_nonneg hc.le (sq_nonneg _)).trans (hco' f)
-  have hunit : IsUnit A := by
-    refine ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map A (c := ⟨c, hc.le⟩) hc
-      fun f ↦ ?_
-    rw [mul_comm]
-    exact (hco' f).trans (RCLike.re_le_norm _)
-  obtain ⟨u, hu⟩ := hunit
-  set A' : ℓ²(Fin n, 𝕜) →L[𝕜] ℓ²(Fin n, 𝕜) := ↑u⁻¹ with hA'def
-  have h1 : A * A' = 1 := by rw [← hu, hA'def, Units.mul_inv]
-  have h2 : A' * A = 1 := by rw [← hu, hA'def, Units.inv_mul]
-  have hA'n : ‖A'‖ ≤ 1 / c := by
-    refine A'.opNorm_le_bound (by positivity) fun g ↦ ?_
-    have hg : A (A' g) = g := by
-      change (A * A') g = g
-      rw [h1]; rfl
-    have h := (hco' (A' g)).trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
-    rw [hg] at h
-    rcases (norm_nonneg (A' g)).eq_or_lt with h0 | h0
-    · rw [← h0]; positivity
-    · rw [one_div, inv_mul_eq_div, le_div_iff₀ hc]
-      refine le_of_mul_le_mul_right ?_ h0
-      calc ‖A' g‖ * c * ‖A' g‖ = c * ‖A' g‖ ^ 2 := by ring
-        _ ≤ ‖g‖ * ‖A' g‖ := h
-  obtain ⟨T, ⟨hT, hTA⟩, -⟩ := existsUnique_invSqrt hApos h1 h2
+  obtain ⟨hApos, A', h1, h2, hA'n⟩ := isPositive_and_exists_inverse_of_coercive hAs hc hco'
+  obtain ⟨T, ⟨hT, hTA⟩, -⟩ := existsUnique_invSqrt hApos h2
   have hTT : T * T = A' := left_inv_eq_right_inv hTA h1
   have hTd := hK (Fin n) hX' A T hApos (fun s t ↦ by rw [hAe]; exact hGd' s t) hT hTA
     (hTT ▸ hA'n)

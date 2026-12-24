@@ -15,9 +15,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Distance
 /-!
 # Theorem 2.1
 
-`X` is a compact connected complex manifold of dimension `n ≥ 1` with a smooth Riemannian metric,
-`V` its volume, and `L` a positive holomorphic line bundle. It is not needed that the metric is
-Kähler, nor that it is related to the curvature of `L`.
+Theorem 2.1 of J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the
+sphere*. `X` is a compact connected complex manifold of dimension `n ≥ 1` with a smooth Riemannian
+metric, `V` its volume, and `L` a positive holomorphic line bundle. It is not needed that the
+metric is Kähler, nor that it is related to the curvature of `L`. The sections of the powers of `L`
+form a system with the estimates of the Bergman kernel (Berndtsson), to which
+`exists_bounded_orthonormal_sections` applies.
 
 ## Implementation notes
 

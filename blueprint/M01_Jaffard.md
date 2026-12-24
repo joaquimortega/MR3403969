@@ -37,3 +37,11 @@ itself, `R^n ≥ 0` (`R^{2k} = R^kR^k`, `R^{2k+1} = R^kRR^k`), (`IsPositive.pow`
 **`theorem2_12`.** The three results together, with `isLpBounded`, and `T` from `existsUnique_invSqrt`; `K` is the maximum of the constants.
 **`exists_matrix_invSqrt`.** `n = 0` trivial. The operator `A` of `exists_clm` with entries `G` (`C ≥ 0` as `n ≥ 1`). `ℓ²(Fin n)`: `⟪Af,f⟫ = ∑ conj…` finite sums (`lp.inner_eq_tsum`, `tsum_fintype`); `A` is positive and `≥ c`, hence invertible with `‖A^{-1}‖ ≤ 1/c` (`ContinuousLinearMap.isUnit_of_forall_le_norm_inner_map`). `T(i,j)` = entries of the operator `T`;
 `T²A = 1` and commutation give `TAT = 1`, and `hasSum_entry_mul` turns products of operators into products of matrices.
+
+## Implementation notes
+Differences between the final proof and the text above.
+* The Schur test is `Real.inner_le_weight_mul_Lp_of_nonneg` (weighted Hölder, finite sums), for `p = 1` and `1 < p < ∞` at once; no `ℝ≥0∞` (`rpow_tsum_mul_le`).
+* `exists_hasDecay_pow`: the recursion is solved in closed form, `log y_k/2^k + λ = a/2^k + q₀^k(u₀ - a)` with `a = -log K/γ` (`tendsto_rec`). Steps: `exists_hasDecay_two_pow_le`, `pow_div_le_two_mul_pow`, `hasDecay_pow_of_pow`.
+* Coercivity of a positive invertible `A` (`norm_sq_le_mul_re_inner`): from `CFC.sqrt A` and the C⋆-identity, not from Cauchy–Schwarz.
+* `existsUnique_invSqrt` needs only `A' * A = 1` (`A * A' = 1` follows, `mul_eq_one_symm_of_isSelfAdjoint`).
+* New public names: `entry_eq`, `entry_star` (now in `Decay`), `apply_single_apply`, `DecaySummable.sum_le_of_le_div`; in `SquareRoot`: `isSelfAdjoint_of_mul_eq_one`, `mul_eq_one_symm_of_isSelfAdjoint`, `isPositive_and_exists_inverse_of_coercive` (used in `exists_matrix_invSqrt`).

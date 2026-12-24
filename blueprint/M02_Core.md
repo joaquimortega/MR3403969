@@ -11,3 +11,8 @@ eigenvalues `g ≥ 0` satisfy `g ≥ C^{-1}` (apply the lower bound to an eigenv
 `exists_matrix_invSqrt` there is `T = Δ^{-1/2}`, hermitian, `TΔT = 1`, `|T_ij| ≤ K_1(1 + d(i,j))^{-α}`. Put `V = UT` and `s_i = ∑_j V_ij b_j`.
 * Orthonormal: `∫s_i conj(s_k) = (VΔV^H)_{ik} = (U TΔT U^H)_{ik} = δ_ik`.
 * Bounded: `|s_i(x)| ≤ ∑_l |b_l(x)| ∑_j |U_ij||T_jl| ≤ (u/√n)(K_1B) ∑_l |b_l(x)| ≤ (u/√n)(K_1B)A√n B = uK_1AB²`; column sums of `T` as in M01 (`α ≥ N`, symmetry of `d`). `A`, `u`, `K_1` are nonnegative as soon as `n ≥ 1`; for `n = 0` any `K` works. This is the estimate `‖s_i‖_∞ ≤ n^{-1/2}‖F_L‖‖Δ^{-1/2}‖` of the paper.
+
+## Implementation notes
+Differences between the final proof and the text above.
+* `integral_norm_sum_sq` is the diagonal case of `integral_sum_mul_conj_sum` (inner product of two combinations), which also gives the orthonormality (`isOrthonormal_sum_mul`).
+* The uniform bound is `norm_sum_mul_apply_le`; the column sums of `T` are `DecaySummable.sum_le_of_le_div` for the pseudometric on `Fin n`.
