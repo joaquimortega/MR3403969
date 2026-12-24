@@ -20,6 +20,7 @@ Pages are those of the printed version (Bull. London Math. Soc. 47 (2015), 883�
 12. **Page 889, Theorem 2.12 (Jaffard): the constants** depend also on the norm of `A^{-1}` in `ℓ²` (and on `α` and `N`). Example: `X` a point and `A = (δ)`, `δ → 0`. In the application these norms are bounded by Lemma 2.11 (`theorem2_12`).
 13. **Page 889, the application of Theorem 2.12.** The theorem needs an exponent of decay larger than the exponent of summability, and (2.6) and Proposition 2.13 are used with the same letter `N`. It is not a mistake: the summability holds for any exponent `N' ∈ (m, N)`, but this must be said. In Lean the exponents are natural numbers, and (2.6) is used with `m + 2` and the summability with `m + 1`.
 14. **Page 890, the end of the proof of Theorem 2.4.** The construction is only valid for `L` large (item 8). For bounded `L` there are finitely many different spaces `E_L`, and any orthonormal basis is enough (`exists_bounded_of_le`).
+15. **Misprints.** Pages 885 and 887: the sums `∑_{i=1}^{k_L}` that define `B_L` and `B_L^ε` should run over `λ_i ≤ L`, because the first eigenfunction has index `0`. Page 887, Remark 2.9: "if `𝒵(L)` *is* a set of Fekete points".
 
 The estimate for the reproducing kernels with `N = 1` (pages 887 and 889), the comments on the absence of Riesz bases (page 884), the admissibility of the projective spaces and of the products (page 885) and the history of inner functions (page 883) are not used in the proofs and are not formalized.
 
