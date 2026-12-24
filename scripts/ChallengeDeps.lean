@@ -88,6 +88,8 @@ unsafe def main (args : List String) : IO UInt32 := do
       let some (src, r) ← sourceOf n | throwError "no source position for {n}: restate the definition that uses it"
       if needed.contains src then continue
       needed := needed.insert src
+      -- `n` can be a proof that `src` shares with other definitions: the whole of `src` is copied.
+      todo := todo.push src
       mods := mods.insert m
       let k := (env.find? src).elim "other" kindOf
       IO.println s!"need\t{k}\t{src}\t{m}\t{r.range.pos.line}\t{r.range.endPos.line}"

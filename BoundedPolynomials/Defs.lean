@@ -45,6 +45,12 @@ def IsRiesz [Fintype ι] (b : ι → X → 𝕜) (C : ℝ) : Prop :=
   ∀ a : ι → 𝕜, C⁻¹ * ∑ j, ‖a j‖ ^ 2 ≤ ∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ ∧
     ∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ ≤ C * ∑ j, ‖a j‖ ^ 2
 
+/-- The matrix `G` is bounded and bounded below in `ℓ²`, with constant `C > 0`:
+`C⁻¹ ‖a‖ ≤ ‖G a‖ ≤ C ‖a‖`. -/
+def HasTwoSidedBound {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] (G : Matrix ι ι 𝕜) (C : ℝ) : Prop :=
+  ∀ a : ι → 𝕜, C⁻¹ * √(∑ i, ‖a i‖ ^ 2) ≤ √(∑ i, ‖G.mulVec a i‖ ^ 2) ∧
+    √(∑ i, ‖G.mulVec a i‖ ^ 2) ≤ C * √(∑ i, ‖a i‖ ^ 2)
+
 end Systems
 
 /-! ## Reproducing kernels -/

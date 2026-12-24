@@ -115,9 +115,7 @@ private theorem forall_quadratic_iff_forall_norm {E ι : Type*} [NormedAddCommGr
 theorem isRiesz_iff_gramMatrix {X ι : Type*} [Fintype ι] [MeasurableSpace X] {μ : Measure X}
     {b : ι → X → 𝕜} (hb : ∀ i j, Integrable (fun x ↦ b i x * conj (b j x)) μ) {C : ℝ}
     (hC : 0 < C) :
-    IsRiesz μ b C ↔ ∀ a : ι → 𝕜,
-      C⁻¹ * √(∑ i, ‖a i‖ ^ 2) ≤ √(∑ i, ‖(gramMatrix μ b).mulVec a i‖ ^ 2) ∧
-        √(∑ i, ‖(gramMatrix μ b).mulVec a i‖ ^ 2) ≤ C * √(∑ i, ‖a i‖ ^ 2) := by
+    IsRiesz μ b C ↔ HasTwoSidedBound (gramMatrix μ b) C := by
   classical
   have hG := isHermitian_gramMatrix μ b
   set T := Matrix.toEuclideanLin (gramMatrix μ b) with hTdef

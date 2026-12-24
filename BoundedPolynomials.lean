@@ -12,6 +12,7 @@ public import BoundedPolynomials.Core.Unitary
 public import BoundedPolynomials.Defs
 public import BoundedPolynomials.Matrix.Decay
 public import BoundedPolynomials.Matrix.Jaffard
+public import BoundedPolynomials.Matrix.SquareRoot
 public import BoundedPolynomials.Projective.Hyperplane
 public import BoundedPolynomials.Projective.Main
 public import BoundedPolynomials.Projective.Space

@@ -203,10 +203,7 @@ theorem isInterpolating_iff_gramMatrix (hm : 1 ≤ finrank ℝ E) (hμ : IsVolum
     {B : ℝ → M → M → ℝ} (hB : ∀ L, IsReproducingKernel μ (eigenspaces I M L) (B L))
     (Z : TriangularFamily M) :
     IsInterpolating μ (eigenspaces I M) Z ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
-      ∀ a : Fin (Z.card L) → ℝ,
-        letI G := gramMatrix μ fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)
-        C⁻¹ * √(∑ i, ‖a i‖ ^ 2) ≤ √(∑ i, ‖G.mulVec a i‖ ^ 2) ∧
-          √(∑ i, ‖G.mulVec a i‖ ^ 2) ≤ C * √(∑ i, ‖a i‖ ^ 2) := by
+      HasTwoSidedBound (gramMatrix μ fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)) C := by
   obtain rfl := isVolume_iff.1 hμ
   obtain ⟨S, hS⟩ := exists_isLaplace I M
   have h := hS.isLocalized hm
