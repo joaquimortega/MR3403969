@@ -29,7 +29,7 @@ not be Kähler nor related to the curvature of the bundle, `X` is taken connecte
 
 @[expose] public noncomputable section
 
-open MeasureTheory Module Bundle FM TauCeti
+open MeasureTheory Module Bundle FM
 open scoped ContDiff Manifold
 
 namespace UBP
@@ -50,7 +50,8 @@ theorem theorem2_1 (hn : 1 ≤ n) (hV : FM.IsVolume n V) {L : HermitianLineBundl
   have : IsContinuousRiemannianBundle (Cn n) (fun x : X ↦ TangentSpace 𝓘(ℝ, Cn n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
   have : IsManifold 𝓘(ℝ, Cn n) 1 X := .of_le (n := ∞) (by simp)
-  let _ : MetricSpace X := MetricSpace.ofRiemannianMetric 𝓘(ℝ, Cn n) X
+  let _ : MetricSpace X :=
+    TauCeti.MetricSpace.ofRiemannianMetric 𝓘(ℝ, Cn n) X
   have := hV.isFiniteMeasure
   have := hV.isOpenPosMeasure
   have hVB := hV.volumeBounds hn
