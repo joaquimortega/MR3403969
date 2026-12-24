@@ -38,22 +38,60 @@ instance : ChartedSpace (Cn n) (CPn n) where
   atlas := Set.range affineChartCn
   chartAt x := affineChartCn (Projectivization.exists_mem_affineOpen x).choose
   mem_chart_source x := by
-    sorry
+    simpa [affineChartCn] using (Projectivization.exists_mem_affineOpen x).choose_spec
   chart_mem_atlas x := ⟨_, rfl⟩
 
+/-- The transition maps of the charts of `ℂℙⁿ` are smooth. -/
+private theorem contDiffOn_affineChartCn_symm_trans (i j : Fin (n + 1)) (r : ℕ∞ω) :
+    ContDiffOn ℂ r ((affineChartCn i).symm ≫ₕ affineChartCn j)
+      ((affineChartCn i).symm ≫ₕ affineChartCn j).source := by
+  set Λ := EuclideanSpace.equiv (Fin n) ℂ with hΛ
+  have h1 : ContDiffOn ℂ r
+      (fun z : Cn n ↦ Λ.symm
+        (((Projectivization.affineChart i).symm.trans (Projectivization.affineChart j)) (Λ z)))
+      (Λ ⁻¹' ((Projectivization.affineChart (K := ℂ) i).symm.trans
+        (Projectivization.affineChart j)).source) :=
+    Λ.symm.contDiff.comp_contDiffOn
+      ((Projectivization.contDiffOn_affineChart_symm_trans (𝕜 := ℂ) i j r).comp
+        Λ.contDiff.contDiffOn fun _ hz ↦ hz)
+  refine (h1.mono fun z hz ↦ ?_).congr fun z _ ↦ by simp [affineChartCn, hΛ]
+  simpa [affineChartCn] using hz
+
 instance : IsManifold 𝓘(ℂ, Cn n) ∞ (CPn n) := by
-  sorry
+  apply isManifold_of_contDiffOn
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
+  simpa using contDiffOn_affineChartCn_symm_trans i j ∞
 
 instance : IsManifold 𝓘(ℝ, Cn n) ∞ (CPn n) := by
-  sorry
+  apply isManifold_of_contDiffOn
+  rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
+  simpa using (contDiffOn_affineChartCn_symm_trans i j ∞).restrict_scalars ℝ
 
-instance : ConnectedSpace (CPn n) := by
-  sorry
+instance : ConnectedSpace (CPn n) :=
+  (Projectivization.instPathConnectedSpace (𝕜 := ℂ) (V := Fin (n + 1) → ℂ)).connectedSpace
+
+/-- Differentiability at a point is the same for the two charted structures. -/
+private theorem mdifferentiableAt_iff_tauCeti {f : CPn n → ℂ} {x : CPn n} :
+    MDifferentiableAt 𝓘(ℂ, Cn n) 𝓘(ℂ) f x ↔ MDifferentiableAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) f x := by
+  rw [mdifferentiableAt_iff, mdifferentiableAt_iff]
+  refine and_congr_right fun _ ↦ ?_
+  simp only [differentiableWithinAt_univ, writtenInExtChartAt,
+    extChartAt, mfld_simps]
+  constructor
+  · intro h
+    exact h.comp (chartAt (Fin n → ℂ) x x) (g := f ∘ (chartAt (Cn n) x).symm)
+      (EuclideanSpace.equiv (Fin n) ℂ).symm.differentiableAt
+  · intro h
+    exact DifferentiableAt.comp (chartAt (Cn n) x x) (g := f ∘ (chartAt (Fin n → ℂ) x).symm)
+      (f := EuclideanSpace.equiv (Fin n) ℂ) h (EuclideanSpace.equiv (Fin n) ℂ).differentiableAt
 
 /-- Holomorphic functions on open sets are the same for the two charted structures. -/
 theorem mdifferentiableOn_iff {f : CPn n → ℂ} {U : Set (CPn n)} (hU : IsOpen U) :
-    MDifferentiableOn 𝓘(ℂ, Cn n) 𝓘(ℂ) f U ↔ MDifferentiableOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) f U := by
-  sorry
+    MDifferentiableOn 𝓘(ℂ, Cn n) 𝓘(ℂ) f U ↔ MDifferentiableOn 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) f U :=
+  ⟨fun h x hx ↦ (mdifferentiableAt_iff_tauCeti.1
+      ((h x hx).mdifferentiableAt (hU.mem_nhds hx))).mdifferentiableWithinAt,
+   fun h x hx ↦ (mdifferentiableAt_iff_tauCeti.2
+      ((h x hx).mdifferentiableAt (hU.mem_nhds hx))).mdifferentiableWithinAt⟩
 
 /-- A map that is given by a real smooth function of homogeneous coordinates is smooth. -/
 theorem contMDiffOn_of_mk {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -61,6 +99,21 @@ theorem contMDiffOn_of_mk {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hg : ContDiffOn ℝ ∞ g {v | v i ≠ 0})
     (hf : ∀ (v : Fin (n + 1) → ℂ) (hv : v ≠ 0), v i ≠ 0 → f (.mk ℂ v hv) = g v) :
     ContMDiffOn 𝓘(ℝ, Cn n) 𝓘(ℝ, F) ∞ f (Projectivization.affineOpen i) := by
-  sorry
+  have hc : ContMDiffOn 𝓘(ℝ, Cn n) 𝓘(ℝ, Cn n) ∞ (affineChartCn i) (affineChartCn i).source :=
+    contMDiffOn_of_mem_maximalAtlas (IsManifold.subset_maximalAtlas ⟨i, rfl⟩)
+  have hs : (affineChartCn i).source = Projectivization.affineOpen i := by simp [affineChartCn]
+  rw [hs] at hc
+  have hG : ContDiff ℝ ∞ fun z : Cn n ↦
+      g (Fin.insertNth (α := fun _ ↦ ℂ) i 1 (EuclideanSpace.equiv (Fin n) ℂ z)) :=
+    hg.comp_contDiff ((contDiff_const (c := (1 : ℂ))).finInsertNth (F := fun _ ↦ ℂ) i
+      ((EuclideanSpace.equiv (Fin n) ℂ).contDiff.restrict_scalars ℝ)) fun z ↦ by simp
+  refine (hG.contMDiff.comp_contMDiffOn hc).congr fun y hy ↦ ?_
+  obtain ⟨z, rfl⟩ : ∃ z, (Projectivization.affineChart i).symm z = y :=
+    ⟨_, (Projectivization.affineChart i).left_inv (by simpa using hy)⟩
+  have h : EuclideanSpace.equiv (Fin n) ℂ
+      (affineChartCn i ((Projectivization.affineChart i).symm z)) = z := by
+    simp [affineChartCn]
+    rfl
+  rw [Function.comp_apply, h, Projectivization.affineChart_symm_apply, hf _ _ (by simp)]
 
 end UBP
