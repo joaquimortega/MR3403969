@@ -1,6 +1,5 @@
 # M03 `Riemannian/*`, `Sphere`
 `h : S.IsLocalized m`. All constants depend on `S, β, ε, N, s` only. `L^m` is a natural power. API: `BeurlingLandau/{Basics,Estimates,PlancherelPolya,Interpolation,Fekete}.lean`. The lemmas on `S.IsLocalized` are in the namespace `BL.SpectralSystem.IsLocalized`: write `h.theorem10 hS …`, `h.proposition1`, `h.theorem3`, `h.exists_diag_bounds`, …; `lemma2` is `BL.IsInterpolating.lemma2` and needs `S.integrable_mul_of_mem_E`; `tendsto_finrank` takes `h.weyl`.
-`reviews/rv2_riemannian.md` and the scratch files `../../MR3403969/scratch/rv2_{a,c,d}.lean` have complete proofs of several statements (F1, F2, F5–F7): copy them.
 
 ## Kernels.lean
 **`exists_integral_kernel_sq_bounds`.** `∫B(z,w)²dμ(z) = S.kernel (β²) L w w` (`integral_kernel_sq` and `kernel_comm`). `β²` is a cut-off (`IsCutoff.sq`), so `K_{L(1-ε)}(w,w) ≤ kernel(β²)(w,w) ≤ K_L(w,w)` (`K_le_kernel`, `kernel_le_K`). Upper: `exists_diag_bounds`. Lower: if `L(1-ε) ≥ 1`, `exists_diag_bounds` at `L(1-ε)`; if `1 ≤ L < 1/(1-ε)`,
@@ -41,7 +40,7 @@ NOTEBOOK (precision, not a mistake): Jaffard's theorem needs an exponent of deca
 `obtain rfl := isVolume_iff.1 hμ; rw [eigenspaces_eq]`; `obtain ⟨S, hS⟩ := exists_isLaplace I M; have h := hS.isLocalized hm; have hE : S.E = bandlimited I M := funext hS.E_eq`. In the first section there is no distance: `let _ : MetricSpace M := MetricSpace.ofRiemannianMetric I M` as in `MR2956935/BeurlingLandau/Examples/Fekete.lean` (`../MR2956935`, read only).
 **`theorem2_4`** from `theorem2_4_real`: compose with `ofReal`. `finrank_ℂ (complexSpan V) = finrank_ℝ V`: a basis of `V` remains a `ℂ`-basis of the span (real and imaginary parts).
 **`theorem2_8`**: `theorem10`. **`uniformlySeparated_of_isInterpolating`**: `proposition1`. **`proposition2_13`**: `exists_sum_decay_le` with `ρ = 0`.
-**`exists_isEigenbasis`**: `exists_isLaplace`, `laplacian_eq` (`rv2_eb`).
+**`exists_isEigenbasis`**: `exists_isLaplace`, `laplacian_eq`.
 In practice: `have hE : S.E = eigenspaces I M := (funext hS.E_eq).trans (eigenspaces_eq I M).symm`, then rewrite each hypothesis.
 **`IsEigenbasis.isLocalized`**: *short route* (F6 of rv2): show `S.IsComplete`, then `S` is `IsLaplace` and `IsLaplace.isLocalized` applies. Completeness: `∑_{λ_i ≤ L}⟨f,φ_i⟩²` is the squared norm of the projection of `f` on `E_L`, the same for `S` and for the system `S'` of `exists_isLaplace`, which is complete; and every finite set of indices is in some `S.idx L`. *Other route*: let `S'` be the system of `exists_isLaplace`. Show `S.kernel H L = S'.kernel H L` for every `H`, `L`; then all the fields of `IsLocalized` pass from `S'` to `S` (`S.K L = S.kernel 1 L`). Both families are orthonormal, consist of eigenfunctions and span the same finite dimensional `E_L`. `⟨φ_i,φ'_j⟩ = 0` if `λ_i ≠ λ'_j` (the Laplacian is symmetric:
 see the proof of `SpectralSystem.IsLaplace.E_eq`, `integral_mul_laplaceBeltrami_right_eq_left`). With `U_ij = ⟨φ_i,φ'_j⟩` for `λ_i,λ'_j ≤ L`: `φ_i = ∑_jU_ijφ'_j`, `φ'_j = ∑_iU_ijφ_i`; so `∑_iH(λ_i/L)φ_i(z)φ_i(w) = ∑_{i,j}H(λ'_j/L)U_ijφ_i(z)φ'_j(w) = ∑_jH(λ'_j/L)φ'_j(z)φ'_j(w)`.

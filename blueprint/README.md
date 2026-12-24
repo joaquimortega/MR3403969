@@ -4,11 +4,11 @@ J. Marzo, J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the sp
 
 | Document | Lean files (`BoundedPolynomials/`) | Paper | Depends on |
 |---|---|---|---|
-| `M01_Jaffard.md` | `Matrix/Decay`, `Matrix/Jaffard` | Theorem 2.12 | `Defs` |
+| `M01_Jaffard.md` | `Matrix/Decay`, `Matrix/SquareRoot`, `Matrix/Jaffard` | Theorem 2.12 | `Defs` |
 | `M02_Core.md` | `Core/Unitary`, `Core/Basic` | construction of `Ψ_i`, `s_i`, Gram matrices | M01 |
 | `M03_Riemannian.md` | `Riemannian/{Kernels,Riesz,Equivalence,Bounded,Main}`, `Sphere` | (2.2)–(2.6), Thms 2.4 and 2.8, Remark 2.9, Lemma 2.11, Prop. 2.13, the sphere | M02, `BeurlingLandau` |
 | `M04_Complex.md` | `Complex/{Abstract,Main}` | Theorem 2.1 | M02, `FeketeManifolds` |
-| `M05_Projective.md` | `Projective/{Space,Hyperplane,Volume,Main}` | Corollary 2.2 | M04, Tau Ceti |
+| `M05_Projective.md` | `Projective/{Space,Hyperplane,Embedding,Volume,Main}` | Corollary 2.2 | M04, Tau Ceti |
 
 Logical order of the paper: Fekete points of degree a little smaller than `L` are interpolating (Theorem 2.8, quoted from [OCP12], [LOC13]; proved in the vendored folders) → the normalized kernels at these points are a
 Riesz sequence (Lemma 2.11) → their Gram matrix `Δ` has polynomial off-diagonal decay (2.6) → so has `Δ^{-1/2}` (Jaffard) → `s_i = n^{-1/2} ∑_j ζ^{ij} ∑_l Δ^{-1/2}_{jl} b_l` is orthonormal and bounded.
