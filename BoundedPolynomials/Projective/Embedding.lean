@@ -17,6 +17,10 @@ The map `[v] ↦ v v* / ‖v‖²` from `ℂℙⁿ` to the matrices, read in the
 entries, is a smooth injective immersion, and it is equivariant for the unitary group, which acts on
 the matrices by linear isometries.
 
+The pull-back of the flat metric by this map is the Fubini–Study metric used in
+`Projective/Volume.lean` for Corollary 2.2 of J. Marzo and J. Ortega-Cerdà, *Uniformly bounded
+orthonormal polynomials on the sphere*, Bull. London Math. Soc. 47 (2015).
+
 ## Implementation notes
 
 The isometry `A ↦ U A U*` is obtained as the action of the unitary matrix `U ⊗ₖ Ū`
@@ -31,13 +35,6 @@ open scoped ContDiff Manifold LinearAlgebra.Projectivization Kronecker
 namespace UBP
 
 variable {n : ℕ}
-
-/-- The action of a unitary matrix on the Euclidean space, in coordinates. -/
-theorem toLinearIsometryEquiv_eq_toLp_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix.unitaryGroup ι ℂ) (v : EuclideanSpace ℂ ι) :
-    Matrix.UnitaryGroup.toLinearIsometryEquiv A v =
-      WithLp.toLp 2 ((A : Matrix ι ι ℂ).mulVec (WithLp.ofLp v)) := by
-  rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 
 /-- The entries of the hermitian projector on the line `x`. -/
 def projectorEmbedding (n : ℕ) (x : CPn n) : EuclideanSpace ℂ (Fin (n + 1) × Fin (n + 1)) :=
@@ -54,7 +51,7 @@ theorem contMDiff_projectorEmbedding (n : ℕ) :
     fun v hv _ ↦ by simp [projectorEmbedding]).contMDiffAt
       ((Projectivization.isOpen_affineOpen i).mem_nhds hi)
   have hc (k : Fin (n + 1)) : ContDiff ℝ ∞ fun v : Fin (n + 1) → ℂ ↦ v k :=
-    (ContinuousLinearMap.proj k : (Fin (n + 1) → ℂ) →L[ℝ] ℂ).contDiff
+    contDiff_apply ℝ (fun _ : Fin (n + 1) ↦ ℂ) k
   have hs (k : Fin (n + 1)) : ContDiff ℝ ∞ fun v : Fin (n + 1) → ℂ ↦ star (v k) :=
     Complex.conjCLE.contDiff.comp (hc k)
   refine (PiLp.contDiff_toLp (𝕜 := ℝ) (p := 2)
@@ -91,8 +88,7 @@ theorem injective_mvfderiv_projectorEmbedding (n : ℕ) (x : CPn n) :
       (contDiffAt_pi.2 fun k ↦ ?_)
     have hc (q : Fin (n + 1) × Fin (n + 1)) :
         ContDiff ℝ 1 fun a : EuclideanSpace ℂ (Fin (n + 1) × Fin (n + 1)) ↦ a q :=
-      ((EuclideanSpace.proj q : EuclideanSpace ℂ (Fin (n + 1) × Fin (n + 1)) →L[ℂ] ℂ)
-        |>.restrictScalars ℝ).contDiff
+      contDiff_piLp_apply 2
     simp only [div_eq_mul_inv]
     exact (hc _).contDiffAt.mul ((hc _).contDiffAt.inv hx)
   have heq : ψ ∘ projectorEmbedding n = affineChartCn i := by
@@ -127,21 +123,16 @@ theorem exists_linearIsometryEquiv_projectorEmbedding
   let L := Matrix.UnitaryGroup.toLinearIsometryEquiv K
   refine ⟨⟨L.toLinearEquiv.restrictScalars ℝ, L.norm_map⟩, fun x ↦ ?_⟩
   change _ = L (projectorEmbedding n x)
-  rw [toLinearIsometryEquiv_eq_toLp_mulVec]
-  induction x using Projectivization.ind with
-  | h v hv =>
-    ext p
-    have h : Projectivization.hermitianProjector (B • Projectivization.mk ℂ v hv) =
-        (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) *
-          TauCeti.rankOneHermitianProjector v *
-          star (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := by
-      rw [Projectivization.smul_mk, Projectivization.hermitianProjector_mk]
-      exact TauCeti.rankOneHermitianProjector_unitary_mulVec B.property v
-    simp only [projectorEmbedding]
-    rw [h, Projectivization.hermitianProjector_mk]
-    simp only [K, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type,
-      Matrix.kroneckerMap_apply, Matrix.map_apply, Matrix.star_apply, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+  rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
+  ext p
+  simp only [projectorEmbedding]
+  rw [show Projectivization.hermitianProjector (B • x) =
+      (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) * Projectivization.hermitianProjector x *
+        star (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) from
+    Projectivization.hermitianProjector_unitary_smul x B]
+  simp only [K, Matrix.mul_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type,
+    Matrix.kroneckerMap_apply, Matrix.map_apply, Matrix.star_apply, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 end UBP

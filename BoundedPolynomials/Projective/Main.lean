@@ -13,7 +13,13 @@ public import TauCeti.RingTheory.MvPolynomial.Finrank
 /-!
 # Corollary 2.2
 
-Homogeneous holomorphic polynomials on `ℂᵐ`, with the scalar product of `H²(𝔹_m)`.
+Homogeneous holomorphic polynomials on `ℂᵐ`, with the scalar product of `H²(𝔹_m)`: Corollary 2.2
+of J. Marzo and J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the sphere*,
+Bull. London Math. Soc. 47 (2015).
+
+For `m = n + 1 ≥ 2` one applies Theorem 2.1 to the powers of the hyperplane bundle on `ℂℙⁿ` with
+the Fubini–Study volume, identifies the sections with homogeneous polynomials and pulls the
+orthonormality back to the sphere by the Hopf map.
 
 ## Implementation notes
 

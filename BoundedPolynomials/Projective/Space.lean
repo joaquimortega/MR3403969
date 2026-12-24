@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import BoundedPolynomials.Defs
 public import FeketeManifolds.Defs
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 
@@ -15,6 +14,12 @@ public import TauCeti.Geometry.Manifold.Instances.Projectivization
 Tau Ceti gives `ℙ ℂ (Fin (n + 1) → ℂ)` charts with values in `Fin n → ℂ`. The line bundles of
 `FeketeManifolds` are on manifolds with charts in the Euclidean space `Cn n`, so the charts are
 composed here with the linear isomorphism between the two spaces.
+
+The file gives `ℂℙⁿ` its structure of complex (and real smooth) manifold on `Cn n`, shows that the
+holomorphic functions on open sets are those of Tau Ceti's charts, and gives a criterion for the
+smoothness of a map given in homogeneous coordinates. This is the geometric setting of
+Corollary 2.2 of J. Marzo and J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the
+sphere*, Bull. London Math. Soc. 47 (2015).
 -/
 
 @[expose] public noncomputable section
@@ -34,6 +39,7 @@ def affineChartCn (i : Fin (n + 1)) : OpenPartialHomeomorph (CPn n) (Cn n) :=
   (Projectivization.affineOpenPartialHomeomorph i).trans
     (EuclideanSpace.equiv (Fin n) ℂ).symm.toHomeomorph.toOpenPartialHomeomorph
 
+/-- `ℂℙⁿ` as a manifold modelled on `Cn n`, with the affine charts. -/
 instance : ChartedSpace (Cn n) (CPn n) where
   atlas := Set.range affineChartCn
   chartAt x := affineChartCn (Projectivization.exists_mem_affineOpen x).choose
@@ -57,18 +63,17 @@ private theorem contDiffOn_affineChartCn_symm_trans (i j : Fin (n + 1)) (r : ℕ
   refine (h1.mono fun z hz ↦ ?_).congr fun z _ ↦ by simp [affineChartCn, hΛ]
   simpa [affineChartCn] using hz
 
+/-- `ℂℙⁿ` is a complex manifold. -/
 instance : IsManifold 𝓘(ℂ, Cn n) ∞ (CPn n) := by
   apply isManifold_of_contDiffOn
   rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
   simpa using contDiffOn_affineChartCn_symm_trans i j ∞
 
+/-- `ℂℙⁿ` is a real smooth manifold. -/
 instance : IsManifold 𝓘(ℝ, Cn n) ∞ (CPn n) := by
   apply isManifold_of_contDiffOn
   rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩
   simpa using (contDiffOn_affineChartCn_symm_trans i j ∞).restrict_scalars ℝ
-
-instance : ConnectedSpace (CPn n) :=
-  (Projectivization.instPathConnectedSpace (𝕜 := ℂ) (V := Fin (n + 1) → ℂ)).connectedSpace
 
 /-- Differentiability at a point is the same for the two charted structures. -/
 private theorem mdifferentiableAt_iff_tauCeti {f : CPn n → ℂ} {x : CPn n} :
@@ -112,8 +117,10 @@ theorem contMDiffOn_of_mk {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     ⟨_, (Projectivization.affineChart i).left_inv (by simpa using hy)⟩
   have h : EuclideanSpace.equiv (Fin n) ℂ
       (affineChartCn i ((Projectivization.affineChart i).symm z)) = z := by
-    simp [affineChartCn]
-    rfl
+    simp only [affineChartCn, OpenPartialHomeomorph.coe_trans, Function.comp_apply,
+      Homeomorph.toOpenPartialHomeomorph_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ContinuousLinearEquiv.apply_symm_apply, Projectivization.coe_affineOpenPartialHomeomorph]
+    exact (Projectivization.affineChart i).right_inv (by simp)
   rw [Function.comp_apply, h, Projectivization.affineChart_symm_apply, hf _ _ (by simp)]
 
 end UBP

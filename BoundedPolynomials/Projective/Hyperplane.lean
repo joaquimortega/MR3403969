@@ -16,6 +16,12 @@ public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sections
 The transition functions are `v_j / v_i` and the weights `φ_i = log (∑ |v_j|² / |v_i|²)`. The
 sections of the `k`-th power are the homogeneous polynomials of degree `k`.
 
+The file constructs `hyperplaneBundle n`, proves that its curvature is positive, identifies the
+sections of its `k`-th power with the homogeneous polynomials (`exists_polyEquiv`) and computes the
+pointwise scalar product of two sections on unit vectors (`val_mul_conj_val`). These are the facts
+needed to apply Theorem 2.1 in the proof of Corollary 2.2 of J. Marzo and J. Ortega-Cerdà,
+*Uniformly bounded orthonormal polynomials on the sphere*, Bull. London Math. Soc. 47 (2015).
+
 ## Implementation notes
 
 * The curvature of the Fubini–Study weight is computed directly from the second derivative of
@@ -56,7 +62,7 @@ theorem contMDiffOn_log_sum {n : ℕ} (i : Fin (n + 1)) :
       (fun x : CPn n ↦ Real.log (∑ j, ‖x.rep j / x.rep i‖ ^ 2))
       (Projectivization.affineOpen i) := by
   have hc (k : Fin (n + 1)) : ContDiffOn ℝ ∞ (fun v : Fin (n + 1) → ℂ ↦ v k) {v | v i ≠ 0} :=
-    (ContinuousLinearMap.proj k : (Fin (n + 1) → ℂ) →L[ℝ] ℂ).contDiff.contDiffOn
+    (contDiff_apply ℝ (fun _ : Fin (n + 1) ↦ ℂ) k).contDiffOn
   refine contMDiffOn_of_mk (g := fun v ↦ Real.log (∑ j, ‖v j / v i‖ ^ 2)) ?_
     fun v hv _ ↦ by simp only [mk_rep_div]
   refine ContDiffOn.log (ContDiffOn.sum fun j _ ↦ ContDiffOn.norm_sq ℂ
@@ -102,9 +108,10 @@ def hyperplaneBundle (n : ℕ) : HermitianLineBundle n (CPn n) where
 
 variable {n : ℕ}
 
+/-- The Levi form at `z` only depends on the germ at `z`. Copied from the private lemma of
+`FeketeManifolds/Dbar/Local.lean`. -/
 private theorem levi_congr {u v : Cn n → ℝ} {z : Cn n} (h : u =ᶠ[𝓝 z] v) (w : Cn n) :
     levi u z w = levi v z w := by
-  -- copied from `FeketeManifolds/Dbar/Local.lean`
   unfold levi hess
   rw [h.fderiv.fderiv_eq]
 
@@ -124,7 +131,9 @@ private theorem hess_log_one_add_norm_sq (z w : Cn n) :
   have h9 : (innerSL ℝ : Cn n →L[ℝ] Cn n →L[ℝ] ℝ) w w = ‖w‖ ^ 2 := real_inner_self_eq_norm_sq w
   unfold hess
   rw [h2, h3.fderiv]
-  simp [h9]
+  simp only [Function.comp_apply, neg_smul, add_apply, smul_apply,
+    ContinuousLinearMap.smulRight_apply, neg_apply, coe_innerSL_apply, nsmul_eq_mul,
+    Nat.cast_ofNat, smul_eq_mul, h9]
   field_simp
   ring
 

@@ -9,7 +9,8 @@ public import BoundedPolynomials.Projective.Embedding
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Hausdorff
-public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
+public import TauCeti.Geometry.Sphere.LinearIsometry
+public import TauCeti.Topology.Algebra.UnitaryGroup
 import all FeketeManifolds.Geometry.Volume
 
 /-!
@@ -18,6 +19,12 @@ import all FeketeManifolds.Geometry.Volume
 The metric is induced by the embedding of `ℂℙⁿ` in the hermitian matrices by projectors. Its volume
 is invariant under the unitary group, hence it is a multiple of the image of the surface measure of
 the sphere by the Hopf map.
+
+The file defines the normalized surface measure `sphereMeasure` and the Hopf map `hopf`, and proves
+`exists_metric`: there is a smooth Riemannian metric on `ℂℙⁿ` whose volume is a positive multiple
+of the image of `sphereMeasure`. This transports Theorem 2.1 to the sphere in the proof of
+Corollary 2.2 of J. Marzo and J. Ortega-Cerdà, *Uniformly bounded orthonormal polynomials on the
+sphere*, Bull. London Math. Soc. 47 (2015).
 
 ## Implementation notes
 
@@ -51,14 +58,10 @@ theorem ofLp_sphere_ne_zero {m : ℕ} (v : CSph m) :
 /-- The surface measure of the sphere is a probability measure. -/
 instance isProbabilityMeasure_sphereMeasure (n : ℕ) :
     IsProbabilityMeasure (sphereMeasure (n + 1)) := by
-  refine ⟨?_⟩
-  have h : (volume : Measure (EuclideanSpace ℂ (Fin (n + 1)))).toSphere Set.univ ≠ 0 := by
-    rw [Measure.toSphere_apply_univ]
-    simp [Module.finrank_pos.ne',
-      (Metric.measure_ball_pos volume (0 : EuclideanSpace ℂ (Fin (n + 1))) one_pos).ne']
+  have : NeZero (volume : Measure (EuclideanSpace ℂ (Fin (n + 1)))).toSphere :=
+    ⟨Measure.toSphere_ne_zero _⟩
   unfold sphereMeasure
-  rw [smul_apply, smul_eq_mul]
-  exact ENNReal.inv_mul_cancel h (measure_ne_top _ _)
+  infer_instance
 
 /-- The surface measure of the sphere is invariant under the unitary group. -/
 theorem map_sphereMeasure_linearIsometryEquiv {m : ℕ}
@@ -98,34 +101,22 @@ theorem surjective_hopf (n : ℕ) : Function.Surjective (hopf n) := by
 theorem isQuotientMap_hopf (n : ℕ) : Topology.IsQuotientMap (hopf n) :=
   (continuous_hopf n).isClosedMap.isQuotientMap (continuous_hopf n) (surjective_hopf n)
 
+/-- The Borel σ-algebra of `ℂℙⁿ`. -/
 instance (n : ℕ) : MeasurableSpace (CPn n) := borel _
 
+/-- The σ-algebra of `ℂℙⁿ` is the Borel one. -/
 instance (n : ℕ) : BorelSpace (CPn n) := ⟨rfl⟩
 
-/-- The action of a unitary matrix on the unit sphere. -/
-private def unitaryActSphere {n : ℕ} (A : Matrix.unitaryGroup (Fin (n + 1)) ℂ)
-    (v : CSph (n + 1)) : CSph (n + 1) :=
-  ⟨Matrix.UnitaryGroup.toLinearIsometryEquiv A v, by
-    rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map, ← mem_sphere_zero_iff_norm]
-    exact v.property⟩
-
+/-- The Hopf map is equivariant for the unitary group. -/
 private theorem unitary_smul_hopf {n : ℕ} (A : Matrix.unitaryGroup (Fin (n + 1)) ℂ)
-    (v : CSph (n + 1)) : A • hopf n v = hopf n (unitaryActSphere A v) := by
+    (v : CSph (n + 1)) : A • hopf n v = hopf n (A • v) := by
   unfold hopf
   rw [Projectivization.smul_mk]
   refine (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, ?_⟩
-  rw [one_smul]
-  exact congrArg WithLp.ofLp (toLinearIsometryEquiv_eq_toLp_mulVec A v)
+  rw [one_smul, Matrix.UnitaryGroup.coe_smul_unitSphere]
+  rfl
 
-private theorem continuous_unitaryActSphere (n : ℕ) :
-    Continuous fun p : Matrix.unitaryGroup (Fin (n + 1)) ℂ × CSph (n + 1) ↦
-      unitaryActSphere p.1 p.2 := by
-  refine Continuous.subtype_mk ?_ _
-  simp only [toLinearIsometryEquiv_eq_toLp_mulVec]
-  exact (PiLp.continuous_toLp 2 _).comp
-    ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec
-      ((PiLp.continuous_ofLp 2 _).comp (continuous_subtypeVal.comp continuous_snd)))
-
+/-- The unitary group acts continuously on `ℂℙⁿ`. -/
 instance (n : ℕ) : ContinuousSMul (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn n) where
   continuous_smul := by
     have hc : Continuous (Prod.map id (hopf n) :
@@ -133,24 +124,18 @@ instance (n : ℕ) : ContinuousSMul (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn
       continuous_id.prodMap (continuous_hopf n)
     refine (hc.isClosedMap.isQuotientMap hc
       (Function.surjective_id.prodMap (surjective_hopf n))).continuous_iff.2 ?_
-    exact ((continuous_hopf n).comp (continuous_unitaryActSphere n)).congr
+    exact ((continuous_hopf n).comp continuous_smul).congr
       fun p ↦ (unitary_smul_hopf p.1 p.2).symm
 
+/-- The unitary group acts transitively on `ℂℙⁿ`. -/
 instance (n : ℕ) : MulAction.IsPretransitive (Matrix.unitaryGroup (Fin (n + 1)) ℂ) (CPn n) where
   exists_smul_eq x y := by
     obtain ⟨v, rfl⟩ := surjective_hopf n x
     obtain ⟨w, rfl⟩ := surjective_hopf n y
-    obtain ⟨A, hA⟩ := MulAction.exists_smul_eq (Matrix.unitaryGroup (Fin (n + 1)) ℂ)
-      (TauCeti.ComplexProjectiveSpace.mk n v) (TauCeti.ComplexProjectiveSpace.mk n w)
-    refine ⟨A, ?_⟩
-    rw [TauCeti.ComplexProjectiveSpace.smul_mk,
-      TauCeti.ComplexProjectiveSpace.mk_eq_mk_iff] at hA
-    obtain ⟨c, hc⟩ := hA
-    rw [unitary_smul_hopf]
-    refine (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨c, ?_⟩
-    have h := congrArg
-      (fun z : CSph (n + 1) ↦ WithLp.ofLp (z : EuclideanSpace ℂ (Fin (n + 1)))) hc
-    simpa [unitaryActSphere] using h
+    obtain ⟨f, hf⟩ := MulAction.exists_smul_eq
+      (EuclideanSpace ℂ (Fin (n + 1)) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin (n + 1))) v w
+    refine ⟨Matrix.UnitaryGroup.ofLinearIsometryEquiv f, ?_⟩
+    rw [unitary_smul_hopf, Matrix.UnitaryGroup.ofLinearIsometryEquiv_smul_unitSphere, hf]
 
 /-- A finite measure invariant under a transitive action is its mass times the image of a right
 invariant probability measure of the group by an orbit map. -/
@@ -183,19 +168,10 @@ private theorem eq_measure_univ_smul_map {G X : Type*} [Group G] [MeasurableSpac
 equal. -/
 theorem eq_of_unitary_invariant {n : ℕ} {ν ν' : Measure (CPn n)} [IsFiniteMeasure ν]
     [IsFiniteMeasure ν'] (hmass : ν Set.univ = ν' Set.univ)
-    (h : ∀ U : EuclideanSpace ℂ (Fin (n + 1)) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin (n + 1)),
-      ∃ T : CPn n → CPn n, Continuous T ∧ (∀ v, T (hopf n v) = hopf n ⟨U v, by simp⟩) ∧
-        ν.map T = ν ∧ ν'.map T = ν') : ν = ν' := by
+    (hν : ∀ A : Matrix.unitaryGroup (Fin (n + 1)) ℂ, ν.map (A • ·) = ν)
+    (hν' : ∀ A : Matrix.unitaryGroup (Fin (n + 1)) ℂ, ν'.map (A • ·) = ν') : ν = ν' := by
   let _ : MeasurableSpace (Matrix.unitaryGroup (Fin (n + 1)) ℂ) := borel _
   have : BorelSpace (Matrix.unitaryGroup (Fin (n + 1)) ℂ) := ⟨rfl⟩
-  have hinv : ∀ A : Matrix.unitaryGroup (Fin (n + 1)) ℂ,
-      ν.map (A • ·) = ν ∧ ν'.map (A • ·) = ν' := fun A ↦ by
-    obtain ⟨T, -, hT, h1, h2⟩ := h (Matrix.UnitaryGroup.toLinearIsometryEquiv A)
-    have : T = (A • ·) := funext fun x ↦ by
-      obtain ⟨v, rfl⟩ := surjective_hopf n x
-      rw [hT, unitary_smul_hopf]
-      rfl
-    exact this ▸ ⟨h1, h2⟩
   let γ : Measure (Matrix.unitaryGroup (Fin (n + 1)) ℂ) := Measure.haarMeasure ⊤
   have hγ : IsProbabilityMeasure γ := ⟨by
     simpa using Measure.haarMeasure_self
@@ -206,10 +182,7 @@ theorem eq_of_unitary_invariant {n : ℕ} {ν ν' : Measure (CPn n)} [IsFiniteMe
       simp⟩
     exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _⟩
   let x : CPn n := hopf n ⟨EuclideanSpace.single 0 1, by simp⟩
-  rw [eq_measure_univ_smul_map γ ν (fun A ↦ (hinv A).1) x,
-    eq_measure_univ_smul_map γ ν' (fun A ↦ (hinv A).2) x, hmass]
-
-
+  rw [eq_measure_univ_smul_map γ ν hν x, eq_measure_univ_smul_map γ ν' hν' x, hmass]
 
 /-- A measure whose image by an embedding is the restriction of a Hausdorff measure to the range is
 invariant under the homeomorphisms induced by isometries of the ambient space. -/
@@ -270,19 +243,18 @@ theorem exists_metric (n : ℕ) :
   have : IsFiniteMeasure (ν Set.univ • (sphereMeasure (n + 1)).map (hopf n)) :=
     Measure.smul_finite _ htop
   rw [← eq_of_unitary_invariant (ν := ν)
-    (ν' := ν Set.univ • (sphereMeasure (n + 1)).map (hopf n)) (by simp) fun U ↦ ?_]
+    (ν' := ν Set.univ • (sphereMeasure (n + 1)).map (hopf n)) (by simp) hinv fun B ↦ ?_]
   · exact hV
-  set B := Matrix.UnitaryGroup.ofLinearIsometryEquiv U with hB
-  have hcomm : (B • ·) ∘ hopf n =
-      hopf n ∘ fun v : CSph (n + 1) ↦ (⟨U v, by simp⟩ : CSph (n + 1)) := funext fun v ↦ by
-    change B • hopf n v = _
-    rw [unitary_smul_hopf]
-    exact congrArg (hopf n) (Subtype.ext (by simp [unitaryActSphere, hB]))
-  refine ⟨(B • ·), continuous_const_smul _, congrFun hcomm, hinv _, ?_⟩
-  have hm : Measurable (fun v : CSph (n + 1) ↦ (⟨U v, by simp⟩ : CSph (n + 1))) :=
-    (U.continuous.comp continuous_subtypeVal).measurable.subtype_mk
+  have hcomm : (B • ·) ∘ hopf n = hopf n ∘ (B • · : CSph (n + 1) → CSph (n + 1)) :=
+    funext fun v ↦ unitary_smul_hopf B v
+  have hσ : (sphereMeasure (n + 1)).map (B • · : CSph (n + 1) → CSph (n + 1)) =
+      sphereMeasure (n + 1) := by
+    convert map_sphereMeasure_linearIsometryEquiv (Matrix.UnitaryGroup.toLinearIsometryEquiv B)
+      using 3 with v
+    exact Subtype.ext ((Matrix.UnitaryGroup.coe_smul_unitSphere B v).trans
+      (Matrix.UnitaryGroup.toLinearIsometryEquiv_apply B _).symm)
   rw [Measure.map_smul _ (continuous_const_smul _).measurable.aemeasurable,
     Measure.map_map (continuous_const_smul _).measurable (continuous_hopf n).measurable, hcomm,
-    ← Measure.map_map (continuous_hopf n).measurable hm, map_sphereMeasure_linearIsometryEquiv]
+    ← Measure.map_map (continuous_hopf n).measurable (continuous_const_smul _).measurable, hσ]
 
 end UBP
