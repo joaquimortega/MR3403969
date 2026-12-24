@@ -14,14 +14,14 @@ Files `scratch/rv3_{a,b,d,e,f}.lean`, all with the header `module`, no `sorry` o
 |---|---|---|
 | `theorem2_1` | `rv3_a`, `t21` | `exists_bounded_orthonormal_sections` |
 | instances of `Space.lean`, `mdifferentiableOn_iff`, `contMDiffOn_of_mk` | `rv3_d` (`trans_eq`, `mdat`, `cmd`, examples) | the scaffold instances (`ChartedSpace`, `IsManifold`), each also proved there |
-| fields of `hyperplaneBundle`: `mdifferentiableOn_g`, `contMDiffOn_φ`, `φ_sub` | `rv3_d` | `mdifferentiableOn_iff` |
+| fields of `hyperplaneBundle`: `mdifferentiableOn_g`, `contMDiffOn_φ`, `φ_sub`; `g_self`, `g_mul` | `rv3_d`; `rv3_g` | `mdifferentiableOn_iff` |
 | `isPositive_hyperplaneBundle` | `rv3_d`, `levi_log`, `pos` | the definition of `hyperplaneBundle` |
 | `exists_polyEquiv`, `val_mul_conj_val` | `rv3_e`, `polyEquiv`, `val_mul` | `mdifferentiableOn_iff` |
 | `eq_of_unitary_invariant` | `rv3_f`, `eq_inv` | `hopf` |
 | `exists_metric`, all `n` including `0` | `rv3_f`, `exists_metric'` | `contMDiffOn_of_mk`, instances |
 | `corollary2_2`, with `m = 1` | `rv3_b`, `cor` | `exists_metric`, `theorem2_1`, `isPositive_hyperplaneBundle`, `exists_polyEquiv`, `val_mul_conj_val` |
 
-So M05 is proved except the fields `g_self`, `g_mul`, which I checked by hand (`div_self`, `field_simp`; the denominators are `≠ 0` on the sets in question). The implementers can start from these files; they are drafts, not cleaned.
+So every `sorry` of M05 has a draft proof. The implementers can start from these files; they are not cleaned.
 
 **Checked only on paper:** the four theorems of `Complex/Abstract.lean`. I did not write Lean proofs of them. Their correctness also depends on `exists_bounded_orthonormal` (M02), which I took as stated.
 
