@@ -16,6 +16,9 @@ public import BeurlingLandau.Manifold.Localized
 `M` is a compact connected Riemannian manifold without boundary, of dimension `m ≥ 1`; the paper
 takes `m ≥ 2`. The spaces `E_L` and the volume are defined in coordinates, as in
 `BeurlingLandau.Coordinates`.
+
+The definitions of arrays (`BL.IsInterpolating`, `BL.TriangularFamily.UniformlySeparated`, …) refer
+to the real numbers `L ≥ 1`; the paper takes `L ≥ 0` and distances `≥ ε / (L + 1)`.
 -/
 
 @[expose] public noncomputable section
@@ -50,6 +53,33 @@ theorem theorem2_4 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
   sorry
 
 end WithoutDistance
+
+section Eigenbasis
+
+universe u
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {M : Type u} [MetricSpace M] [ChartedSpace H M]
+  [MeasurableSpace M] {μ : Measure M}
+
+/-- `S` is an orthonormal basis of eigenfunctions of the Laplacian: `Δ φ_i = -λ_i² φ_i`, and the
+functions `φ_i` with `λ_i ≤ L` span `E_L`. -/
+structure IsEigenbasis (I : ModelWithCorners ℝ E H)
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (S : SpectralSystem M μ) : Prop where
+  contMDiff : ∀ i, ContMDiff I 𝓘(ℝ) ∞ (S.φ i)
+  laplacian_eq : ∀ i x, laplacian I (S.φ i) x = -S.lam i ^ 2 * S.φ i x
+  span_eq : ∀ L, S.E L = eigenspaces I M L
+
+variable (I : ModelWithCorners ℝ E H) [I.Boundaryless] [CompactSpace M]
+  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [BorelSpace M]
+
+/-- There are orthonormal bases of eigenfunctions. -/
+theorem exists_isEigenbasis (hμ : IsVolume I μ) :
+    ∃ S : SpectralSystem.{u, u} M μ, IsEigenbasis I S := by
+  sorry
+
+end Eigenbasis
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -109,7 +139,8 @@ theorem uniformlySeparated_of_isInterpolating (hm : 1 ≤ finrank ℝ E) (hμ : 
     Z.UniformlySeparated := by
   sorry
 
-/-- **Proposition 2.13.** The points `z_j` are separated by `s / L`. -/
+/-- **Proposition 2.13.** The points `z_j` are separated by `s / L`. The exponent is a natural
+number; the paper does not say it. -/
 theorem proposition2_13 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {N : ℕ} (hN : finrank ℝ E < N)
     {s : ℝ} (hs : 0 < s) :
     ∃ C : ℝ, ∀ L : ℝ, 1 ≤ L → ∀ (n : ℕ) (z : Fin n → M),
@@ -120,20 +151,6 @@ theorem proposition2_13 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) {N : �
 section Kernels
 
 variable {S : SpectralSystem M μ}
-
-/-- `S` is an orthonormal basis of eigenfunctions of the Laplacian: `Δ φ_i = -λ_i² φ_i`, and the
-functions `φ_i` with `λ_i ≤ L` span `E_L`. -/
-structure IsEigenbasis (I : ModelWithCorners ℝ E H)
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (S : SpectralSystem M μ) : Prop where
-  contMDiff : ∀ i, ContMDiff I 𝓘(ℝ) ∞ (S.φ i)
-  laplacian_eq : ∀ i x, laplacian I (S.φ i) x = -S.lam i ^ 2 * S.φ i x
-  span_eq : ∀ L, S.E L = eigenspaces I M L
-
-variable (I M) in
-/-- There are orthonormal bases of eigenfunctions. -/
-theorem exists_isEigenbasis (hμ : IsVolume I μ) :
-    ∃ S : SpectralSystem M μ, IsEigenbasis I S := by
-  sorry
 
 /-- The estimates of spectral geometry hold for every orthonormal basis of eigenfunctions. -/
 theorem IsEigenbasis.isLocalized (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
@@ -149,18 +166,18 @@ theorem estimate2_3 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) (hS : IsEig
 
 /-- **The estimate (2.6)** of the Gram matrix of the normalized kernels. -/
 theorem estimate2_6 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ) (hS : IsEigenbasis I S) {ε : ℝ}
-    (hε : ε < 1) {β : ℝ → ℝ} (hβ : IsCutoff ε β) (N : ℕ) :
+    (hε : ε ≤ 1) {β : ℝ → ℝ} (hβ : IsCutoff ε β) (N : ℕ) :
     ∃ C : ℝ, ∀ L : ℝ, 1 ≤ L → ∀ w w' : M,
       |∫ z, normalizedKernel μ (S.kernel β L) z w * normalizedKernel μ (S.kernel β L) z w' ∂μ| ≤
         C / (1 + L * dist w w') ^ N := by
   sorry
 
-/-- **Lemma 2.11.** For a proportion `1 - η` of points there is a cut-off parameter `ε` such that,
-for `L` large, there are at least `(1 - η) dim E_L` points whose normalized kernels are a Riesz
+/-- **Lemma 2.11.** For a proportion `1 - η` of points and a cut-off parameter `ε ≤ ε₀(η)`, for `L`
+large, there are at least `(1 - η) dim E_L` points whose normalized kernels are a Riesz
 sequence, with uniform constants. -/
 theorem lemma2_11 (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
     (hM : IsAdmissible (eigenspaces I M)) (hS : IsEigenbasis I S) {η : ℝ} (hη : 0 < η) :
-    ∃ ε : ℝ, 0 < ε ∧ ε < 1 ∧ ∀ β : ℝ → ℝ, IsCutoff ε β →
+    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ε₀ < 1 ∧ ∀ ε ≤ ε₀, ∀ β : ℝ → ℝ, IsCutoff ε β →
       ∃ C L₀ : ℝ, 0 < C ∧ ∀ L : ℝ, L₀ ≤ L → ∃ (n : ℕ) (z : Fin n → M),
         (1 - η) * finrank ℝ (eigenspaces I M L) ≤ n ∧
         IsRiesz μ (fun j x ↦ normalizedKernel μ (S.kernel β L) x (z j)) C := by

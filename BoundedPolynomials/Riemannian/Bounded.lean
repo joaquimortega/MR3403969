@@ -18,7 +18,7 @@ open MeasureTheory Module BL
 
 namespace UBP
 
-variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M]
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
 
 /-- For bounded `L` the functions `φ_i` are uniformly bounded. -/
@@ -28,8 +28,8 @@ theorem exists_bounded_of_le (S : SpectralSystem M μ) (L₀ : ℝ) :
   sorry
 
 /-- **Theorem 2.4** for a localized spectral system, with real valued functions. -/
-theorem exists_bounded_orthonormal_E (h : S.IsLocalized m) (hS : IsAdmissible S.E) {η : ℝ}
-    (hη : 0 < η) :
+theorem exists_bounded_orthonormal_E [Nonempty M] (h : S.IsLocalized m)
+    (hS : IsAdmissible S.E) {η : ℝ} (hη : 0 < η) :
     ∃ C : ℝ, ∀ L : ℝ, ∃ (n : ℕ) (s : Fin n → M → ℝ), (∀ i, s i ∈ S.E L) ∧ IsOrthonormal μ s ∧
       (1 - η) * finrank ℝ (S.E L) ≤ n ∧ ∀ i x, |s i x| ≤ C := by
   sorry

@@ -7,6 +7,8 @@ module
 
 public import BoundedPolynomials.Riemannian.Main
 public import BeurlingLandau.Examples.Sphere
+public import TauCeti.Geometry.Euclidean.Volume.Sphere
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Volume
 
 /-!
 # Polynomials on the sphere
@@ -37,7 +39,7 @@ theorem eigenspaces_sphere {m : ℕ} (hm : 1 ≤ m) (k : ℕ) :
   sorry
 
 /-- The Riemannian volume of the sphere is the surface measure. -/
-theorem isVolume_toSphere {m : ℕ} (hm : 1 ≤ m) :
+theorem isVolume_toSphere (m : ℕ) :
     IsVolume (𝓡 m) ((volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).toSphere) := by
   sorry
 

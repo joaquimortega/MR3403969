@@ -23,7 +23,7 @@ open MeasureTheory Module BL
 
 namespace UBP
 
-variable {M : Type*} [MetricSpace M] [CompactSpace M] [Nonempty M] [MeasurableSpace M]
+variable {M : Type*} [MetricSpace M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ] {S : SpectralSystem M μ} {m : ℕ}
 
 /-- The normalized kernel `b_L^ε(z, w) = B_L^ε(z, w) / ‖B_L^ε(·, w)‖₂`. -/
@@ -31,7 +31,7 @@ def rieszKernel (S : SpectralSystem M μ) (β : ℝ → ℝ) (L : ℝ) : M → M
   normalizedKernel μ (S.kernel β L)
 
 /-- `‖B_L^ε(·, w)‖₂² ≃ L^m`. -/
-theorem exists_integral_kernel_sq_bounds (h : S.IsLocalized m) {ε : ℝ} (hε : ε < 1) {β : ℝ → ℝ}
+theorem exists_integral_kernel_sq_bounds (h : S.IsLocalized m) {ε : ℝ} (hε : ε ≤ 1) {β : ℝ → ℝ}
     (hβ : IsCutoff ε β) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ w : M,
       c * L ^ m ≤ ∫ z, S.kernel β L z w ^ 2 ∂μ ∧ ∫ z, S.kernel β L z w ^ 2 ∂μ ≤ C * L ^ m := by
@@ -43,7 +43,7 @@ theorem integral_mul_kernel {ε L : ℝ} (hL : 0 < L) {β : ℝ → ℝ} (hβ : 
   sorry
 
 /-- (2.3) for the normalized kernels. -/
-theorem exists_abs_rieszKernel_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε < 1) {β : ℝ → ℝ}
+theorem exists_abs_rieszKernel_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε ≤ 1) {β : ℝ → ℝ}
     (hβ : IsCutoff ε β) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ z w : M,
       |rieszKernel S β L z w| ≤ C * √(L ^ m) / (1 + L * dist z w) ^ N := by
@@ -58,7 +58,7 @@ theorem exists_integral_decay_mul_decay_le (h : S.IsLocalized m) {N : ℕ} (hN :
   sorry
 
 /-- (2.6): the decay of the Gram matrix of the normalized kernels. -/
-theorem exists_abs_gram_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε < 1) {β : ℝ → ℝ}
+theorem exists_abs_gram_le (h : S.IsLocalized m) {ε : ℝ} (hε : ε ≤ 1) {β : ℝ → ℝ}
     (hβ : IsCutoff ε β) (N : ℕ) :
     ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ w w' : M,
       |∫ z, rieszKernel S β L z w * rieszKernel S β L z w' ∂μ| ≤
