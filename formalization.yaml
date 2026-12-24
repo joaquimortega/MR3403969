@@ -1,0 +1,267 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Uniformly bounded orthonormal polynomials on the sphere (Marzo–Ortega-Cerdà 2015)"
+  description: >-
+    A Lean 4 / Mathlib formalization of J. Marzo, J. Ortega-Cerdà, "Uniformly bounded orthonormal
+    polynomials on the sphere", Bull. London Math. Soc. 47 (2015), 883–891 (MR3403969).
+
+    Setting. A finite dimensional space E of functions on a compact manifold: the polynomials of degree
+    at most k on the sphere, the span of the eigenfunctions of the Laplacian with frequency at most L,
+    or the holomorphic sections of the k-th power of a positive line bundle.
+
+    Main results formalized: for each ε > 0 the spaces E have orthonormal systems with at least
+    (1 - ε) dim E elements that are bounded by a constant independent of the degree (Theorem 2.1 for line
+    bundles, Corollary 2.2 for homogeneous holomorphic polynomials, Theorem 2.4 for admissible Riemannian
+    manifolds, and the sphere). Also Theorem 2.8 and Remark 2.9 (Fekete points are interpolating), the
+    equivalent definitions of interpolation with (2.2), the estimates (2.3) and (2.6), Lemma 2.11,
+    Theorem 2.12 (Jaffard's theorem on localized matrices) and Proposition 2.13.
+
+    Techniques. Reproducing kernels at Fekete points; decay of smoothed spectral projections and of Bergman
+    kernels; matrices with polynomial decay away from the diagonal; Fourier and Hartley matrices; the
+    metric of the complex projective space induced by the Hermitian projectors.
+
+    The formalization was directed by an author of the paper (J. Ortega-Cerdà). NOTEBOOK.md records the
+    errors and gaps, the misprints, and the simplifications; a corrected version of the paper is
+    fixed/bounded_polynomials_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Uniformly bounded orthonormal polynomials on the sphere"
+    authors: ["Jordi Marzo", "Joaquim Ortega-Cerdà"]
+    id: "Bull. London Math. Soc. 47 (2015), 883–891; doi:10.1112/blms/bdv061; MR3403969"
+    type: "article"
+    location: "the whole paper"
+    relationship: "formalizes"
+    note: >-
+      The gaps and errors found, and how they are repaired, are in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/joaquimortega/MR2956935"
+    relationship: "builds-on"
+    note: "Reference [13] of the paper (commit fdc4a0f). The folder BeurlingLandau/ is copied from it."
+  - id: "https://github.com/joaquimortega/MR3459956"
+    relationship: "builds-on"
+    note: "Reference [9] of the paper (commit 1e79e71). The folders FeketeManifolds/ and FockHypersurfaces/ are copied from it."
+  - id: "https://github.com/joaquimortega/AnalysisToolkit"
+    relationship: "builds-on"
+    note: "Dependency (v0.3.0); it fixes the versions of Mathlib and Tau Ceti."
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Dependency (commit b1f62893): Riemannian volume and Laplacian, projective space and its line bundles,
+      functional calculus for operators on Hilbert spaces, spherical harmonics.
+
+classification:
+  arxiv: ["math.CA", "math.CV", "math.DG"]
+  msc2020: ["32A35", "32L05", "42C05", "58J50"]
+
+status:
+  scope: >-
+    20 main theorems checked by comparator and three statements on the sphere, without sorry and without
+    hypotheses from the literature. 86 files, 33994 lines, including the vendored folders.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "UBP.theorem2_1"
+      file: "BoundedPolynomials/Complex/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.corollary2_2"
+      file: "BoundedPolynomials/Projective/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.theorem2_4"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.theorem2_4_real"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.exists_bounded_polynomials"
+      file: "BoundedPolynomials/Sphere.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.theorem2_8"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.remark2_9"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.isInterpolating_iff"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.isInterpolating_iff_gramMatrix"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.riesz_upper_iff_finiteUnionSeparated"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.uniformlySeparated_of_isInterpolating"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.estimate2_3"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.lemma2_11"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.estimate2_6"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.theorem2_12"
+      file: "BoundedPolynomials/Matrix/Jaffard.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.proposition2_13"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.exists_isEigenbasis"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.IsEigenbasis.isLocalized"
+      file: "BoundedPolynomials/Riemannian/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.isReproducingKernel_iff"
+      file: "BoundedPolynomials/Riemannian/Equivalence.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.exists_bounded_orthonormal"
+      file: "BoundedPolynomials/Core/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "UBP.eigenspaces_sphere"
+      file: "BoundedPolynomials/Sphere.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "UBP.isVolume_toSphere"
+      file: "BoundedPolynomials/Sphere.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "UBP.isAdmissible_eigenspaces_sphere"
+      file: "BoundedPolynomials/Sphere.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: definitions, statements, a proof document per module, merging, the
+        corrected paper. Three independent referee agents reviewed the statements and the proof documents.
+        Each implementer worked in its own git worktree with a memory-capped build wrapper; a script listed
+        at every merge the statements that had changed.
+      cost:
+        wall_time: "@WALL@"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents, and the quality pass."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Theorem 2.4 is proved for all real L, for dimension m ≥ 1, and also with real valued functions. In
+    Theorem 2.1 the metric of M can be any smooth Riemannian metric (Kähler is not needed); M is connected,
+    of positive dimension, and k = 0 is allowed. Definitions of arrays refer to the real numbers L ≥ 1.
+    Corrected statements: the upper inequality of (2.2) characterizes the finite unions of separated arrays;
+    Theorem 2.8 is for 0 < ε < 1; Lemma 2.11 is for L large and two different parameters; in Theorem 2.12 the
+    constants depend also on the norm of the inverse; the polynomials of degree at most L are
+    E_{√(L(L+m-1))}. The cut-off functions are even and smooth on the real line. The exponents N of (2.3),
+    (2.6) and Proposition 2.13 are natural numbers. The results quoted in the paper are proved.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent referee agents (reviews/rv1, rv2, rv3)"
+  notes: >-
+    Definitions, statements and proof documents were reviewed by agents. The few statements added or
+    changed in answer to the reviews (theorem2_12, HasTwoSidedBound) were not reviewed again. The main
+    statements are checked by lake comparator against the self-contained BoundedPolynomialsChallenge.lean.
+
+alignment:
+  namespace: "UBP"
+  note: "Definitions: BoundedPolynomials/Defs.lean, BeurlingLandau/ (namespace BL) and FeketeManifolds/Defs.lean (namespace FM). Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
