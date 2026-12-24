@@ -1,0 +1,34 @@
+{
+  "challenge_module": "BoundedPolynomialsChallenge",
+  "solution_module": "BoundedPolynomialsSolution",
+  "theorem_names": [
+    "UBP.theorem2_1",
+    "UBP.corollary2_2",
+    "UBP.theorem2_4",
+    "UBP.theorem2_4_real",
+    "UBP.exists_bounded_polynomials",
+    "UBP.theorem2_8",
+    "UBP.remark2_9",
+    "UBP.isInterpolating_iff",
+    "UBP.isInterpolating_iff_gramMatrix",
+    "UBP.riesz_upper_iff_finiteUnionSeparated",
+    "UBP.uniformlySeparated_of_isInterpolating",
+    "UBP.estimate2_3",
+    "UBP.lemma2_11",
+    "UBP.estimate2_6",
+    "UBP.theorem2_12",
+    "UBP.proposition2_13",
+    "UBP.exists_isEigenbasis",
+    "UBP.IsEigenbasis.isLocalized",
+    "UBP.isReproducingKernel_iff",
+    "UBP.eigenspaces_sphere",
+    "UBP.isVolume_toSphere",
+    "UBP.isAdmissible_eigenspaces_sphere",
+    "UBP.exists_bounded_orthonormal"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
