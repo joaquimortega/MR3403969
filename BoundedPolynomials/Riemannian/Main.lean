@@ -37,8 +37,6 @@ open scoped ContDiff Manifold ComplexConjugate
 
 namespace UBP
 
-attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
-
 /-- The complex span of a space of real functions has at most the same dimension. -/
 private theorem finrank_complexSpan_le {X : Type*} (V : Submodule ℝ (X → ℝ))
     [FiniteDimensional ℝ V] : finrank ℂ (complexSpan V) ≤ finrank ℝ V := by
@@ -74,6 +72,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The spaces `E_L` are finite dimensional. -/
 private theorem finiteDimensional_eigenspaces (L : ℝ) :
     FiniteDimensional ℝ (eigenspaces I M L) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   let _ : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
   obtain ⟨S, hS⟩ := exists_isLaplace I M
@@ -85,6 +85,8 @@ theorem theorem2_4_real (hm : 1 ≤ finrank ℝ E) (hμ : IsVolume I μ)
     (hM : IsAdmissible (eigenspaces I M)) {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, ∀ L : ℝ, ∃ (n : ℕ) (s : Fin n → M → ℝ), (∀ i, s i ∈ eigenspaces I M L) ∧
       IsOrthonormal μ s ∧ (1 - ε) * finrank ℝ (eigenspaces I M L) ≤ n ∧ ∀ i x, |s i x| ≤ C := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   let _ : MetricSpace M := TauCeti.MetricSpace.ofRiemannianMetric I M
   obtain rfl := isVolume_iff.1 hμ
@@ -204,6 +206,8 @@ theorem isInterpolating_iff_gramMatrix (hm : 1 ≤ finrank ℝ E) (hμ : IsVolum
     (Z : TriangularFamily M) :
     IsInterpolating μ (eigenspaces I M) Z ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
       HasTwoSidedBound (gramMatrix μ fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)) C := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
   obtain rfl := isVolume_iff.1 hμ
   obtain ⟨S, hS⟩ := exists_isLaplace I M
   have h := hS.isLocalized hm

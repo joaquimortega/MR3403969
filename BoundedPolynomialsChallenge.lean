@@ -84,6 +84,12 @@ def IsRiesz [Fintype ι] (b : ι → X → 𝕜) (C : ℝ) : Prop :=
   ∀ a : ι → 𝕜, C⁻¹ * ∑ j, ‖a j‖ ^ 2 ≤ ∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ ∧
     ∫ x, ‖∑ j, a j * b j x‖ ^ 2 ∂μ ≤ C * ∑ j, ‖a j‖ ^ 2
 
+/-- The matrix `G` is bounded and bounded below in `ℓ²`, with constant `C > 0`:
+`C⁻¹ ‖a‖ ≤ ‖G a‖ ≤ C ‖a‖`. -/
+def HasTwoSidedBound {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] (G : Matrix ι ι 𝕜) (C : ℝ) : Prop :=
+  ∀ a : ι → 𝕜, C⁻¹ * √(∑ i, ‖a i‖ ^ 2) ≤ √(∑ i, ‖G.mulVec a i‖ ^ 2) ∧
+    √(∑ i, ‖G.mulVec a i‖ ^ 2) ≤ C * √(∑ i, ‖a i‖ ^ 2)
+
 end Systems
 
 section Kernels
@@ -163,6 +169,14 @@ def hess (u : Cn n → ℝ) (z v w : Cn n) : ℝ := fderiv ℝ (fderiv ℝ u) z 
 
 /-- The Levi form `(∂∂̄u)(v, v̄) = ∑ ∂²u/∂zⱼ∂z̄ₖ vⱼ v̄ₖ = ¼ (D²u(v, v) + D²u(iv, iv))`. -/
 def levi (u : Cn n → ℝ) (z v : Cn n) : ℝ := (hess u z v v + hess u z (I • v) (I • v)) / 4
+
+/-- The matrix `∂²u/∂zⱼ∂z̄ₖ`. -/
+def complexHessian (u : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.of fun j k ↦
+    letI a : Cn n := EuclideanSpace.single j 1
+    letI b : Cn n := EuclideanSpace.single k 1
+    (((hess u z a b + hess u z (I • a) (I • b) : ℝ) : ℂ) +
+      I * ((hess u z a (I • b) - hess u z (I • a) b : ℝ) : ℂ)) / 4
 
 variable (n) in
 /-- A holomorphic line bundle with a smooth hermitian metric on the complex manifold `X`
@@ -850,6 +864,8 @@ open scoped ContDiff Manifold ComplexConjugate
 
 namespace UBP
 
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
 section Eigenbasis
 
 universe u
@@ -926,7 +942,7 @@ section
 
 open MeasureTheory Module BL
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Bundle
 
 namespace UBP
 
@@ -962,24 +978,6 @@ namespace UBP
 universe u
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-section SquareRoot
-
-attribute [local instance] ContinuousLinearMap.realAlgebra ContinuousLinearMap.realIsScalarTower
-
-end SquareRoot
-
-section Aux
-
-variable {X : Type u}
-
-section SquareRoot
-
-attribute [local instance] ContinuousLinearMap.realAlgebra ContinuousLinearMap.realIsScalarTower
-
-end SquareRoot
-
-end Aux
 
 /-- **Theorem 2.12 (Jaffard).** The inverse of a matrix with decay, and its inverse square root if
 it is positive definite, have the same decay and are bounded in `ℓᵖ` for `1 ≤ p ≤ ∞`. The constant
@@ -1147,6 +1145,8 @@ open scoped ContDiff Manifold ComplexConjugate
 
 namespace UBP
 
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
 section WithoutDistance
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -1228,8 +1228,7 @@ theorem isInterpolating_iff_gramMatrix (hm : 1 ≤ finrank ℝ E) (hμ : IsVolum
     {B : ℝ → M → M → ℝ} (hB : ∀ L, IsReproducingKernel μ (eigenspaces I M L) (B L))
     (Z : TriangularFamily M) :
     IsInterpolating μ (eigenspaces I M) Z ↔ ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L →
-      ∀ a : Fin (Z.card L) → ℝ,
-        letI G := by
+      HasTwoSidedBound (gramMatrix μ fun j z ↦ normalizedKernel μ (B L) z (Z.pt L j)) C := by
   sorry
 
 /-- The right hand inequality of (2.2) holds exactly for the finite unions of uniformly separated
@@ -1311,7 +1310,7 @@ section
 
 open MeasureTheory Module BL
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Bundle
 
 namespace UBP
 
