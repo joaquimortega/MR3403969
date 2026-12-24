@@ -30,9 +30,6 @@
   "UBP.exists_isEigenbasis",
   "UBP.IsEigenbasis.isLocalized",
   "UBP.isReproducingKernel_iff",
-  "UBP.eigenspaces_sphere",
-  "UBP.isVolume_toSphere",
-  "UBP.isAdmissible_eigenspaces_sphere",
   "UBP.exists_bounded_orthonormal"
  ]
 }
